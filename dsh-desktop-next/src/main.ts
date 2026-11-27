@@ -80,6 +80,7 @@ import { DESKTOP_SHUTDOWN_TIMEOUT_MS } from '../../dsh-plugin-desktop/src/shutdo
 import { DesktopQuitConfirmation } from './quit-confirmation.ts'
 import { isDesktopRendererStatus, NextRendererRecovery, type DesktopNavigationCause } from './renderer-recovery.ts'
 import { collectRendererDiagnostics, rendererDiagnosticsFields } from './renderer-diagnostics.ts'
+import { instanceConflictOwners } from './instance-conflict.ts'
 import { RollingRendererEvidence } from './renderer-evidence.ts'
 import { deElevateAtStartup, lowIntegrityAtStartup, windowsElevation } from './windows-elevation.ts'
 import { createSandboxLaunchReporter, gpuLaunchFailure, lowIntegrityLaunchDialog, rendererLaunchFailure } from './sandbox-launch.ts'
@@ -202,6 +203,8 @@ let desktopShortcuts: ReturnType<typeof installDesktopShortcuts> | undefined
 let disposeFileDrag: (() => Promise<void>) | undefined
 const browserGuests = new DesktopBrowserGuests(() => runtime.auth ? [new URL(runtime.auth.url).origin] : [])
 let shellWindow: BrowserWindow | undefined
+/** The page the auxiliary window was last asked to load, so a second request during that load does not abort it. */
+let shellPageUrl: string | undefined
 let recoveryRunner: ReturnType<typeof createPackageRunner> | undefined
 let replacingWindow = false
 let diagnosticsFile: string | undefined
@@ -308,6 +311,12 @@ const runtime = new NextDesktopRuntime({
       runtime.diagnostics.append(lanHttpsCertificateDiagnostic(error), 'warn')
       throw error
     }
+  },
+  // Said in place of the bundle's fatal when a launch finds another instance holding the data directory.
+  dataDirectoryOwnerMessage: owner => {
+    const owners = instanceConflictOwners(owner, language() === 'zh')
+    return t(`${owners} 正在使用数据目录 ${home}，插件服务没有启动：DSH 的会话、设置和插件状态都存放在那里，插件的进程锁只允许一个实例使用。退出那个实例后重启，或更改数据目录。`,
+      `${owners} is using the data directory ${home}, so the plugin service did not start: DSH keeps sessions, settings and plugin state there, and a bundle's process lock admits one instance. Quit that instance and restart, or change the data directory.`)
   },
   onFailure: () => {
     if (!app.isReady()) return
@@ -943,11 +952,17 @@ function openControls(page: 'general' | 'profiles' | 'create-profile' | 'tools' 
     try { existing.destroy() } finally { replacingWindow = false }
     existing = undefined
   }
-  if (existing && page === 'onboarding' && existing.webContents.getURL() === url) { show(existing); return }
+  // A second request for the page already loading would abort it; recovery opens from both the
+  // failure and the launch that is opening its window, so this happens on every blocked start.
+  if (existing && shellPageUrl === url) { show(existing); return }
   const owner = existing ?? createWindow('preload-shell.cjs')
   if (!existing) {
     shellWindow = owner
-    owner.once('closed', () => { if (shellWindow === owner) shellWindow = undefined })
+    owner.once('closed', () => {
+      if (shellWindow !== owner) return
+      shellWindow = undefined
+      shellPageUrl = undefined
+    })
     owner.webContents.on('render-process-gone', (_event, details) => {
       if (quitting || shellWindow !== owner || owner.isDestroyed() || details.reason === 'clean-exit') return
       runtime.diagnostics.record({ source: 'renderer', event: 'process-gone', level: 'error',
@@ -955,6 +970,7 @@ function openControls(page: 'general' | 'profiles' | 'create-profile' | 'tools' 
     })
   }
   resize(owner)
+  shellPageUrl = url
   void owner.loadURL(url).catch(error => {
     if (!quitting && shellWindow === owner && !owner.isDestroyed()) runtime.diagnostics.append(String(error), 'error')
   })
@@ -1738,6 +1754,18 @@ async function recoveryAction(input: Record<string, unknown>): Promise<void> {
     runtime.diagnostics.record({ source: 'desktop', event: 'host.port.automatic' })
     recoveryNotice = { tone: 'success', title: t('已改用自动端口', 'Automatic port set'),
       body: t('插件服务下次启动时会选一个空闲端口。请点击“退出并重启”使其生效。', 'The plugin service picks a free port the next time it starts. Choose “Quit and restart” to apply it.') }
+    return
+  }
+  if (action === 'retry-instance-anyway') {
+    // The pid may belong to a process the bundle would reclaim, which only the bundle can tell apart.
+    rendererRecovery?.stop()
+    await recoveryStopping
+    if (!runtime.safeMode) await runtime.backend.stop()
+    runtime.diagnostics.append('Starting despite a reported data directory owner')
+    await runtime.startIgnoringDataDirectoryOwner()
+    if (runtime.backend.state.phase !== 'ready') throw new Error(t('插件服务仍未启动，原因见上方。', 'The plugin service still did not start; see the reason above.'))
+    await reloadMain()
+    shellWindow?.close()
     return
   }
   const directory = runtime.profiles.directory(runtime.selected)

@@ -17,6 +17,7 @@ import './theme.css'
 import { Onboarding } from './onboarding.tsx'
 import { STARTUP_LIMIT_ACTION, StartupLimitCard } from './startup-limit.tsx'
 import { AUTOMATIC_PORT_ACTION, PortConflictCard } from './port-conflict.tsx'
+import { InstanceConflictCard, RETRY_INSTANCE_ACTION } from './instance-conflict.tsx'
 import { installPrimitivesIconSprite } from '../client/upstream-family.ts'
 
 function App() {
@@ -94,8 +95,8 @@ function NativePages({ adapter }: { adapter: NextSettingsAdapter }) {
       }
       const recoveryActions = ['open-checkpoint', 'preview-checkpoint', 'preview-uninstall',
         'preview-disable', 'preview-enable', 'open-settings-document',
-        'open-profile-patch', 'open-profile-manifest', 'show-diagnostics', 'show-failure-report',
-        'restore-default-data-directory', 'factory-reset', STARTUP_LIMIT_ACTION, AUTOMATIC_PORT_ACTION]
+        'open-profile-patch', 'open-profile-manifest', 'show-diagnostics', 'show-failure-report', 'begin-change-data-directory',
+        'restore-default-data-directory', 'factory-reset', STARTUP_LIMIT_ACTION, AUTOMATIC_PORT_ACTION, RETRY_INSTANCE_ACTION]
       if (recoveryActions.includes(url.hostname)) {
         const slot = /^slot-([123])$/.exec(url.searchParams.get('id') ?? '')
         const id = slot ? state?.recovery?.checkpoints[Number(slot[1]) - 1]?.id : url.searchParams.get('id') ?? undefined
@@ -177,6 +178,7 @@ function NativePages({ adapter }: { adapter: NextSettingsAdapter }) {
   return <RecoveryApp state={recovery} copy={copy} support={recoverySupport(locale)} onRecoveryUrl={handleRecoveryUrl}
     quickCards={<>
       {state.portConflict && <PortConflictCard locale={locale} conflict={state.portConflict} safeMode={state.safeMode} restart={copy.restart} />}
+      {state.instanceConflict && <InstanceConflictCard locale={locale} conflict={state.instanceConflict} home={state.home} safeMode={state.safeMode} restart={copy.restart} />}
       <StartupLimitCard locale={locale} value={state.hostStartupTimeout} safeMode={state.safeMode}
         timeout={state.safeMode ? undefined : state.failureTimeout} restart={copy.restart} pluginsTab={copy.tabs.plugins} />
     </>} />

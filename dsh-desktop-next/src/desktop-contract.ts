@@ -85,6 +85,8 @@ export interface DesktopState {
   failureTimeout?: DesktopStartupTimeoutFailure
   /** The port another program holds, when the Host could not listen on it. */
   portConflict?: import('./port-conflict.ts').DesktopPortConflict
+  /** Another DSH instance using this data directory, when a Host failure named one. */
+  instanceConflict?: import('./instance-conflict.ts').DesktopInstanceConflict
   /** The report saved in the logs directory when `failure` opened recovery. */
   failureReport?: DesktopFailureReport
   /** Frozen, masked failure context, including the original error and this run’s log. */

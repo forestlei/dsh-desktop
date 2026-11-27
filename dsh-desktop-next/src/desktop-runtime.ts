@@ -20,6 +20,9 @@ import { NextRecovery } from './recovery.ts'
 import { createSafeRuntimeHome, safeModeHostEnvironment } from './safe-mode.ts'
 import { maskSecrets } from './mask-secrets.ts'
 import { portConflict } from './port-conflict.ts'
+import { instanceConflict, type DesktopInstanceConflict } from './instance-conflict.ts'
+import { dataDirectoryOwner } from './data-directory-owner.ts'
+import { privateDirectory } from './private-files.ts'
 import { authenticateWebHost } from './web-document.ts'
 import { DesktopLanHttpsRuntime } from './lan-https-runtime.ts'
 import type { DesktopLanHttpsCertificate } from './lan-https-certificate.ts'
@@ -64,6 +67,8 @@ interface RuntimeOptions {
   anywhere?: DesktopAnywhereBridge
   /** Browser-safe service settings operations forwarded by the Host over IPC. */
   onServiceSettings?: DesktopServiceSettingsHandler
+  /** The reason a launch shows instead of starting a Host while another instance holds the data directory. */
+  dataDirectoryOwnerMessage?(owner: DesktopInstanceConflict): string
 }
 
 export class NextDesktopRuntime {
@@ -92,6 +97,13 @@ export class NextDesktopRuntime {
   lan: DesktopLanHttpsRuntime | undefined
   private safeHome: string | undefined
   private hostProcess: DesktopHostProcess | undefined
+  /**
+   * The instance this launch found holding the data directory before starting the Host, or undefined
+   * when the directory was free. State keeps it for the recovery card; a start that proceeds clears it.
+   */
+  private dataDirectoryOwner: DesktopInstanceConflict | undefined
+  /** One start the user asked to attempt even though the preflight found an owner. */
+  private ignoreDataDirectoryOwner = false
   /** The Host startup limit saved for the original environment, which recovery shows and changes even in Safe Mode. */
   private savedStartupTimeout: HostStartupTimeout = DEFAULT_HOST_STARTUP_TIMEOUT
   private readonly preferenceWarning = (message: string): void => { this.diagnostics.append(message, 'warn') }
@@ -222,6 +234,10 @@ export class NextDesktopRuntime {
     this.failureReport = undefined
     this.failureContext = undefined
     this.actionFailure = ''
+    // Read the shared directory before the Host loads a bundle that would die on its lock. This runs
+    // synchronously, so a launch that is blocked reports before its caller can open the main window.
+    this.dataDirectoryOwner = this.safeMode || this.ignoreDataDirectoryOwner ? undefined : dataDirectoryOwner(this.options.home)
+    if (this.dataDirectoryOwner !== undefined) return this.blockOnDataDirectoryOwner(this.dataDirectoryOwner)
     this.startup = this.backend.start(async () => {
       this.hostStage = 'shell-environment'
       await this.options.prepareEnvironment?.()
@@ -240,6 +256,37 @@ export class NextDesktopRuntime {
     })
     // The backend publishes failures after owned process cleanup.
     void this.startup.catch(() => {})
+    return this.startup
+  }
+
+  /**
+   * Start anyway, for the owner a preflight may have misread: the lock's bundle reclaims a lock whose
+   * pid was reused after a crash, and this probe cannot tell that apart from a running owner.
+   * @returns Completion of the start; the Host's own lock failure reports as usual when the owner is real.
+   */
+  startIgnoringDataDirectoryOwner(): Promise<void> {
+    this.ignoreDataDirectoryOwner = true
+    const startup = this.start()
+    this.ignoreDataDirectoryOwner = false
+    return startup
+  }
+
+  /** Say why no Host starts, in place of the bundle's fatal: recovery opens with this and the owner. */
+  private blockOnDataDirectoryOwner(owner: DesktopInstanceConflict): Promise<void> {
+    this.failure = this.options.dataDirectoryOwnerMessage?.(owner)
+      ?? `Another DSH instance is using this data directory: process ${owner.pids.join(', ')}. Quit it, or choose another data directory.`
+    this.failureStage = 'host-boot'
+    this.failureExit = undefined
+    this.failureTimeout = undefined
+    this.failureReport = undefined
+    this.failureContext = undefined
+    this.actionFailure = ''
+    this.diagnostics.record({ source: 'desktop', event: 'runtime.data-directory-owned', level: 'warn',
+      fields: { owners: owner.owners, pids: owner.pids.join(', ') } })
+    this.diagnostics.flush(true)
+    this.options.onFailure()
+    this.options.onChange()
+    this.startup = Promise.resolve()
     return this.startup
   }
 
@@ -388,7 +435,7 @@ export class NextDesktopRuntime {
   }
 
   /** The Desktop state without `logs`: only the recovery assistant shows them, so only its window pays for a snapshot. */
-  state(): Pick<DesktopState, 'selected' | 'profiles' | 'unavailableProfiles' | 'features' | 'preferences' | 'phase' | 'busy' | 'failure' | 'failureStage' | 'failureExit' | 'failureTimeout' | 'portConflict' | 'failureReport' | 'failureContext' | 'actionFailure' | 'safeMode' | 'hostStartupTimeout' | 'home' | 'browserUrl' | 'lan' | 'checkpoint'> {
+  state(): Pick<DesktopState, 'selected' | 'profiles' | 'unavailableProfiles' | 'features' | 'preferences' | 'phase' | 'busy' | 'failure' | 'failureStage' | 'failureExit' | 'failureTimeout' | 'portConflict' | 'instanceConflict' | 'failureReport' | 'failureContext' | 'actionFailure' | 'safeMode' | 'hostStartupTimeout' | 'home' | 'browserUrl' | 'lan' | 'checkpoint'> {
     let features = { ...DEFAULT_FEATURES }
     let profiles: string[] = []
     let checkpoint: DesktopState['checkpoint'] = null
@@ -404,10 +451,14 @@ export class NextDesktopRuntime {
     try { const saved = this.recovery.latest(this.selected); if (saved) checkpoint = { created: saved.created } } catch { /* Recovery remains usable without backups. */ }
     // The Host's own diagnostic in the frozen context names a port another program holds.
     const conflict = failureStage === 'host-boot' || failureStage === 'host-runtime' ? portConflict(this.failureContext ?? failure, this.preferences.port) : undefined
+    // A bundle's data-directory lock names the instance that holds it; that text is the Host's fatal, so only its context carries it.
+    const instance = failureStage === 'host-boot' || failureStage === 'host-runtime'
+      ? this.dataDirectoryOwner ?? instanceConflict(this.failureContext ?? failure) : undefined
     return { selected: this.selected, profiles, unavailableProfiles: profiles.filter(name => !this.profiles.selectable(name)), features, preferences: { ...this.preferences }, phase: this.recoveryMode ? 'recovery' : !this.auth && failure ? 'error' : this.backend.state.phase,
       busy: this.busy, failure, ...(failureStage === undefined ? {} : { failureStage }), ...(this.failureExit === undefined ? {} : { failureExit: this.failureExit }),
       ...(this.failureTimeout === undefined ? {} : { failureTimeout: this.failureTimeout }),
       ...(conflict === undefined ? {} : { portConflict: conflict }),
+      ...(instance === undefined ? {} : { instanceConflict: instance }),
       ...(this.failureContext === undefined ? {} : { failureContext: this.failureContext }),
       ...(this.failureReport === undefined ? {} : { failureReport: this.failureReport }), ...(this.actionFailure ? { actionFailure: this.actionFailure } : {}),
       safeMode: this.safeMode, hostStartupTimeout: this.savedStartupTimeout, home: this.options.home,

@@ -1,4 +1,4 @@
-import { mkdtemp, rm, symlink } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -168,6 +168,43 @@ it('names the port another program holds when the Host cannot listen on it', asy
   // Switched to an automatic port, the Host cannot conflict on its next start.
   runtime.writePreferences({ ...runtime.preferences, port: 0 })
   expect(runtime.state()).not.toHaveProperty('portConflict')
+})
+
+it('starts no Host and says who holds the data directory before it would die on the lock', async () => {
+  vi.spyOn(DesktopHostProcess.prototype, 'stop').mockResolvedValue()
+  const start = vi.spyOn(DesktopHostProcess.prototype, 'start')
+  const { runtime, onFailure } = await fixture({}, async home => {
+    await mkdir(join(home, 'task-board'), { recursive: true })
+    await writeFile(join(home, 'task-board', 'ledger-v2.lock'), JSON.stringify({ pid: process.pid, token: 'fixture', startedAt: 1 }))
+  })
+  const startup = runtime.start()
+  expect(start).not.toHaveBeenCalled()
+  expect(onFailure).toHaveBeenCalledOnce()
+  expect(runtime.state()).toMatchObject({ failureStage: 'host-boot', instanceConflict: { pids: [process.pid], owners: 1 } })
+  expect(runtime.state().failure).toContain('is using this data directory')
+  await startup
+  // Start anyway spawns the Host; here it succeeds, so the recovery state clears.
+  start.mockResolvedValueOnce({ url: 'http://127.0.0.1:43120/?token=fixture', injections: [] })
+  await runtime.startIgnoringDataDirectoryOwner()
+  expect(start).toHaveBeenCalledOnce()
+  expect(runtime.state()).not.toHaveProperty('instanceConflict')
+  expect(runtime.state()).not.toHaveProperty('failureStage')
+})
+
+it('names the instance a bundle lock reports when another DSH uses the same data directory', async () => {
+  const { runtime } = await fixture()
+  // The Host exits because a bundle keeps its ledger for the life of the instance that loaded it first.
+  runtime.report(new Error('dsh desktop host exited with code 1\nHost fatal error: dsh: fatal uncaught exception: '
+    + 'Error: task-board ledger is already owned by process 2076'), 'host-boot')
+  expect(runtime.state().instanceConflict).toEqual({ pids: [2076], owners: 1 })
+  // A later action failure keeps showing the reason recovery opened with, like the port conflict.
+  runtime.report(new Error('Invalid Next Profile manifest'), 'profile-composition')
+  expect(runtime.state().instanceConflict).toEqual({ pids: [2076], owners: 1 })
+  expect(runtime.state().failureStage).toBe('host-boot')
+  // A Host that died for another reason shows no instance card.
+  const { runtime: crashed } = await fixture()
+  crashed.report(new Error('dsh desktop host exited with code 1\nHost fatal error: TypeError: tick failed'), 'host-boot')
+  expect(crashed.state()).not.toHaveProperty('instanceConflict')
 })
 
 it('reports a fail-loud Host crash with its block, the packages in its stack and the retained stderr', async () => {
