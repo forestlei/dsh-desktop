@@ -315,8 +315,8 @@ const runtime = new NextDesktopRuntime({
   // Said in place of the bundle's fatal when a launch finds another instance holding the data directory.
   dataDirectoryOwnerMessage: owner => {
     const owners = instanceConflictOwners(owner, language() === 'zh')
-    return t(`${owners} 正在使用数据目录 ${home}，插件服务没有启动：DSH 的会话、设置和插件状态都存放在那里，插件的进程锁只允许一个实例使用。退出那个实例后重启，或更改数据目录。`,
-      `${owners} is using the data directory ${home}, so the plugin service did not start: DSH keeps sessions, settings and plugin state there, and a bundle's process lock admits one instance. Quit that instance and restart, or change the data directory.`)
+    return t(`另一个 DSH 正在运行（${owners}），占着数据目录 ${home}。DSH 的会话、设置和插件状态都存在这里，同一个目录同一时间只能给一个 DSH 用，所以这次没有启动。请先关掉那个 DSH 再启动，或者更改数据目录。`,
+      `Another DSH is running (${owners}) and is using the data directory ${home}. DSH keeps its sessions, settings and plugin state there, and one directory serves one DSH at a time, so this launch did not start. Quit that DSH and start again, or change the data directory.`)
   },
   onFailure: () => {
     if (!app.isReady()) return
