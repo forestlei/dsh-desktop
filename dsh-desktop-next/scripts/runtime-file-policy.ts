@@ -140,6 +140,16 @@ export function nextRuntimeFileExclusion(path: string, target: NextPackagingTarg
     if (platform !== undefined && !targets.includes(platform)) return 'node-pty other platform'
     if (file.endsWith('.pdb')) return 'node-pty debug symbols'
   }
+  // Electron's installer addon ships one prebuild per platform and CPU. The dependency closure
+  // reaches it through the Electron package a plugin declares, whose installer never runs inside
+  // the packaged application, so only the prebuild that matches the package could load anyway.
+  if (name === '@electron-internal/extract-zip') {
+    const prebuild = /^index\.(darwin-universal|(?:darwin|linux|win32)-(?:x64|arm64|ia32|arm))(?:-[a-z]+)?\.node$/u.exec(file)?.[1]
+    if (prebuild !== undefined) {
+      const usable = prebuild === 'darwin-universal' ? target.platform === 'darwin' : targets.includes(prebuild)
+      if (!usable) return 'Electron installer addon for another platform or CPU'
+    }
+  }
   if (name === '@koromix/koffi-win32-x64' && entry === 'win32_x64/koffi.lib') return 'Koffi import library'
   if (target.platform === 'darwin') {
     const helper = cuaNativeExclusion?.(name, entry, target.archs)

@@ -50,5 +50,9 @@ try {
   console.log(`Packaged Next Host booted from ${root}: profile ${state.selected}, loopback ${new URL(auth.url).origin}, diagnostics export ok`)
 } finally {
   await runtime.close()
-  rmSync(home, { recursive: true, force: true })
+  // A plugin may still hold a handle in the smoke's private home when this process ends, which
+  // Windows reports as EPERM; the application already passed its checks, and the OS owns the
+  // temporary directory, so a leftover must not fail the package.
+  try { rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) }
+  catch (error) { console.warn(`packaged-host-smoke: left ${home} for the OS to clean: ${error.message}`) }
 }

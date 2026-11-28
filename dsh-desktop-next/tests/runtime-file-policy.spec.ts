@@ -33,6 +33,10 @@ it('omits development artifacts while preserving executable modules, assets and 
     'pnpm/dist/node_modules/@reflink/reflink-darwin-arm64/reflink.darwin-arm64.node',
     'pnpm/dist/node_modules/@reflink/reflink-darwin-x64/reflink.darwin-x64.node',
     '@koromix/koffi-win32-x64/win32_x64/koffi.lib',
+    '@electron-internal/extract-zip/index.darwin-universal.node',
+    '@electron-internal/extract-zip/index.linux-x64-gnu.node',
+    '@electron-internal/extract-zip/index.linux-arm64-musl.node',
+    '@electron-internal/extract-zip/index.win32-arm64-msvc.node',
     '@mixmark-io/domino/test/entities.html',
     '@mixmark-io/domino/.yarn/plugins/@yarnpkg/plugin-version.cjs',
     '@mixmark-io/domino/.yarn/versions/release.yml',
@@ -61,6 +65,7 @@ it('omits development artifacts while preserving executable modules, assets and 
     'node-pty/third_party/conpty/1.25.260303002/win10-x64/conpty.dll',
     'example/assets/win10-arm64/help.json',
     '@koromix/koffi-win32-x64/win32_x64/koffi.node',
+    '@electron-internal/extract-zip/index.win32-x64-msvc.node',
     '@mixmark-io/domino/lib/HTMLParser.js', '@mixmark-io/domino/lib/EntityParser.js',
     '@mixmark-io/domino/LICENSE', '@mixmark-io/domino/package.json',
     'example/.yarn/runtime.cjs', '@mixmark-io/domino/.yarn-data.json',
@@ -102,6 +107,20 @@ it('applies package-specific rules inside scoped and nested dependency container
   expect(nextRuntimeFileExclusion('outer\\node_modules\\node-pty\\prebuilds\\win32-arm64\\conpty.node', windows)).toBeDefined()
   expect(nextRuntimeFileExclusion('outer/node_modules/unrelated/test/data.html', windows)).toBeUndefined()
   expect(nextRuntimeFileExclusion('outer/fs-ext/build/Release/fs_ext.lib', windows)).toBeUndefined()
+})
+
+it('keeps only the Electron installer prebuild the packaged platform and CPU can load', () => {
+  const addon = (file: string) => `dsh-builtin-browser/node_modules/electron/node_modules/@electron-internal/extract-zip/${file}`
+  expect(nextRuntimeFileExclusion(addon('index.win32-x64-msvc.node'), windows)).toBeUndefined()
+  expect(nextRuntimeFileExclusion(addon('index.win32-arm64-msvc.node'), windows)).toBe('Electron installer addon for another platform or CPU')
+  expect(nextRuntimeFileExclusion(addon('index.darwin-universal.node'), windows)).toBe('Electron installer addon for another platform or CPU')
+  expect(nextRuntimeFileExclusion(addon('index.linux-x64-gnu.node'), windows)).toBe('Electron installer addon for another platform or CPU')
+  expect(nextRuntimeFileExclusion(addon('index.darwin-universal.node'), universal)).toBeUndefined()
+  expect(nextRuntimeFileExclusion(addon('index.win32-x64-msvc.node'), universal)).toBe('Electron installer addon for another platform or CPU')
+  expect(nextRuntimeFileExclusion(addon('index.linux-x64-gnu.node'), linuxX64)).toBeUndefined()
+  expect(nextRuntimeFileExclusion(addon('index.darwin-universal.node'), linuxX64)).toBe('Electron installer addon for another platform or CPU')
+  // Electron's own sources and manifests carry no prebuild name.
+  expect(nextRuntimeFileExclusion(addon('index.js'), windows)).toBeUndefined()
 })
 
 it('retains native prebuilds and Office engines for every architecture of a universal macOS package', () => {
