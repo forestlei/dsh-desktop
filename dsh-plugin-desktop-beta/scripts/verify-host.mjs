@@ -30,6 +30,28 @@ const pnpmInvocation = { command: executable, args: ['--expose-internals', bundl
   ELECTRON_RUN_AS_NODE: '1', DSH_DESKTOP_NODE_EXECUTABLE: executable,
   PATH: `${join(root, 'scripts', 'node-bin')}${delimiter}${process.env.PATH ?? ''}`,
 } }
+/**
+ * Remove the smoke home after shutdown. Third-party bundles may keep a database, watcher or
+ * helper child alive for a moment, which turns a Windows recursive delete into EPERM; retry
+ * briefly, then leave the temporary directory to the OS instead of failing assertions that
+ * already passed.
+ * @param directory - The temporary home created for this smoke.
+ */
+async function removeHome(directory) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      rmSync(directory, { recursive: true, force: true })
+      return
+    } catch (error) {
+      if (attempt === 19) {
+        console.warn(`Host smoke: could not remove ${directory}: ${String(error)}`)
+        return
+      }
+      await new Promise(resolve => setTimeout(resolve, 250))
+    }
+  }
+}
+
 async function boot(name) {
   host = new DesktopHostProcess(executable, root, manager.directory(name), undefined,
     { ...process.env, DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1' }, undefined, undefined, undefined,
@@ -594,5 +616,5 @@ try {
   await runner?.dispose()
   await host?.stop()
   await registry?.stop()
-  rmSync(home, { recursive: true, force: true })
+  await removeHome(home)
 }
