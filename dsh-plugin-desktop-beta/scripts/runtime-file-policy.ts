@@ -92,7 +92,10 @@ export function nextRuntimeFileExclusion(path: string, target: NextPackagingTarg
   }
   const file = parts.at(-1) ?? ''
   if (/\.(?:[cm]?[jt]s|css)\.map$/u.test(file)) return 'source map'
-  if (/\.d\.[cm]?ts$/u.test(file)) return 'TypeScript declaration'
+  // dsh-our-free-model verifies the consumer SDK artifact at runtime and reads its .d.ts state
+  // file, so its declarations are payload data rather than build-only output.
+  if (/\.d\.[cm]?ts$/u.test(file)
+    && !/@ebony-vinyl[\\/]dsh-our-free-model[\\/]/u.test(path)) return 'TypeScript declaration'
   if (/\.tsbuildinfo$/u.test(file)) return 'TypeScript build cache'
   const packageParts = parts.slice(parts.lastIndexOf('node_modules') + 1)
   const nameParts = packageParts[0]?.startsWith('@') ? 2 : 1

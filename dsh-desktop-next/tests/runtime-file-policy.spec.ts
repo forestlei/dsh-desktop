@@ -77,6 +77,7 @@ it('omits development artifacts while preserving executable modules, assets and 
     '@deepseek-ai/libreoffice-kit-win32-x64/licenses/MPL-2.0.txt',
     '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-x64/frame-forwarding.node',
     '@deepseek-ai/libreoffice-kit/frame-forwarding/sdk.json',
+    '@ebony-vinyl/dsh-our-free-model/src/plugin-platform/artifacts/consumer/sdk/artifact/generated/index.d.ts',
   ]
   try {
     const sealedSource = runtimeFixture(source)
