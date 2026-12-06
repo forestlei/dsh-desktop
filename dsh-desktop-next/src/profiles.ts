@@ -34,13 +34,17 @@ export const OFFICIAL_MARKET_PACKAGE = '@deepseek-ai/dsh-experimental-plugin-mar
 /** Legacy shell shape, now projected from the standard Profile bundle selection. */
 export interface Features { remoteControl: boolean; market: boolean; dshMarket?: boolean; officialMarket?: boolean }
 export interface OnboardingChoices { features: Features; computerUse: boolean }
-export const DEFAULT_FEATURES: Readonly<Features> = { remoteControl: false, market: false }
+export const DEFAULT_FEATURES: Readonly<Features> = { remoteControl: false, market: false, dshMarket: true }
+/** Version of the default Market selection, recorded in each Beta-owned Profile. */
+const PREINSTALLED_MARKET_SET_VERSION = 1
 
 interface ProfileManifest {
   dsh: {
     desktopNextPlugins?: number
     /** The preinstalled selection this Beta-owned Profile has already reconciled. */
     desktopPreinstalledPlugins?: number
+    /** The default Market this Beta-owned Profile has already reconciled. */
+    desktopPreinstalledMarket?: number
     /**
      * Scheduled Tasks migration step: 1 carried 0.1.7 Web-row choices onto the
      * rc.2 optional bundle, 2 retired that bundle once upstream removed it.
@@ -149,6 +153,7 @@ export class NextProfiles {
     this.migrateSchedule(name)
     this.retireUpstreamBundles(name)
     this.reconcilePreinstalled(name)
+    this.reconcileDefaultMarket(name)
     return dir
   }
   create(name: string): string {
@@ -160,6 +165,7 @@ export class NextProfiles {
     this.migrateSchedule(name)
     this.retireUpstreamBundles(name)
     this.reconcilePreinstalled(name)
+    this.reconcileDefaultMarket(name)
     return dir
   }
   /** Remove obsolete upstream bundle selections after a recovery backup; keep all user patches. */
@@ -190,6 +196,23 @@ export class NextProfiles {
     new NextRecovery(this).backup(name, 'before-preinstalled-plugins')
     manifest.dsh.profile.bundles = bundles
     manifest.dsh.desktopPreinstalledPlugins = PREINSTALLED_PLUGIN_SET_VERSION
+    atomicJson(join(this.directory(name), 'package.json'), manifest)
+  }
+  /**
+   * Turn on the shipped dshmarket for a Beta-owned Profile that has no Market yet, once.
+   * @param name - Profile name.
+   */
+  private reconcileDefaultMarket(name: string): void {
+    const manifest = this.manifest(name)
+    if (manifest.dsh.desktopNextPlugins !== 1
+      || manifest.dsh.desktopPreinstalledMarket === PREINSTALLED_MARKET_SET_VERSION) return
+    const bundles = manifest.dsh.profile.bundles
+    if (!bundles.includes(COMMUNITY_MARKET_PACKAGE) && !bundles.includes(DSH_MARKET_PACKAGE)
+      && !bundles.includes(OFFICIAL_MARKET_PACKAGE)) {
+      new NextRecovery(this).backup(name, 'before-default-market')
+      manifest.dsh.profile.bundles = [...bundles, DSH_MARKET_PACKAGE]
+    }
+    manifest.dsh.desktopPreinstalledMarket = PREINSTALLED_MARKET_SET_VERSION
     atomicJson(join(this.directory(name), 'package.json'), manifest)
   }
   features(name: string): Features {

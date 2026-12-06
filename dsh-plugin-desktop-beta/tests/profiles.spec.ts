@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+﻿import { existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,7 +47,7 @@ it('starts fresh homes with desktop and preserves an explicitly selected legacy 
   const legacy = manager.ensure('default')
   const original = readFileSync(join(legacy, 'package.json'), 'utf8')
   manager.ensure(manager.active)
-  expect(manager.features('desktop')).toEqual({ remoteControl: false, market: false })
+  expect(manager.features('desktop')).toEqual({ remoteControl: false, market: false, dshMarket: true })
   expect(JSON.parse(readFileSync(join(manager.directory('desktop'), 'package.json'), 'utf8')).dsh.profile.bundles)
     .not.toContain(COMMUNITY_MARKET_PACKAGE)
   expect(manager.list()).toEqual(['default', 'desktop'])
@@ -62,7 +62,7 @@ it('opens an existing Web Profile without recording a Next bundle for other laun
   const path = join(dir, 'package.json')
   const original = JSON.parse(readFileSync(path, 'utf8'))
   original.dsh.profile.bundles = original.dsh.profile.bundles.filter((name: string) =>
-    name !== 'dsh-plugin-desktop-beta' && name !== COMMUNITY_MARKET_PACKAGE)
+    name !== 'dsh-plugin-desktop-beta' && name !== COMMUNITY_MARKET_PACKAGE && name !== DSH_MARKET_PACKAGE)
   delete original.dsh.desktopNextPlugins
   delete original.dsh.desktopNextScheduleBundle
   original.custom = 'stable-setting'
@@ -110,17 +110,33 @@ it('reconciles the shipped preinstalled selection into an existing Beta Profile 
   manager.ensure('desktop')
   expect(JSON.parse(readFileSync(file, 'utf8')).dsh.profile.bundles).not.toContain('@ebony-vinyl/dsh-our-free-model')
 })
+it('turns on the shipped dshmarket for an existing Beta Profile without a Market once', () => {
+  const manager = profiles()
+  const file = join(manager.ensure('desktop'), 'package.json')
+  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  manifest.dsh.profile.bundles = manifest.dsh.profile.bundles.filter((name: string) => name !== DSH_MARKET_PACKAGE)
+  delete manifest.dsh.desktopPreinstalledMarket
+  writeFileSync(file, JSON.stringify(manifest))
+  manager.ensure('desktop')
+  const store = JSON.parse(readFileSync(file, 'utf8'))
+  expect(store.dsh.profile.bundles).toContain(DSH_MARKET_PACKAGE)
+  expect(store.dsh.desktopPreinstalledMarket).toBe(1)
+  store.dsh.profile.bundles = store.dsh.profile.bundles.filter((name: string) => name !== DSH_MARKET_PACKAGE)
+  writeFileSync(file, JSON.stringify(store))
+  manager.ensure('desktop')
+  expect(JSON.parse(readFileSync(file, 'utf8')).dsh.profile.bundles).not.toContain(DSH_MARKET_PACKAGE)
+})
 it('isolates profile configuration and preserves existing files on ensure', () => {
   const manager = profiles()
   const first = manager.ensure('desktop')
   manager.create('work')
-  expect(manager.features('work')).toEqual({ remoteControl: false, market: false })
+  expect(manager.features('work')).toEqual({ remoteControl: false, market: false, dshMarket: true })
   writeFileSync(join(first, 'cordis.patch.yml'), '# user patch\n[]\n')
   manager.ensure('desktop')
   manager.setFeatures('work', { remoteControl: true, market: false })
   manager.select('work')
   expect(new NextProfiles(manager.home).active).toBe('work')
-  expect(manager.features('desktop')).toEqual({ remoteControl: false, market: false })
+  expect(manager.features('desktop')).toEqual({ remoteControl: false, market: false, dshMarket: true })
   expect(manager.features('work')).toEqual({ remoteControl: true, market: false })
   expect(readFileSync(join(first, 'cordis.patch.yml'), 'utf8')).toBe('# user patch\n[]\n')
   expect(() => manager.create('work')).toThrow()
@@ -270,7 +286,7 @@ it('restores the original patch and leaves onboarding pending when completion ca
     expect(() => manager.finishOnboarding('desktop', { features: { market: false, remoteControl: true }, computerUse: true })).toThrow('Cannot save manifest')
     expect(readFileSync(join(dir, 'cordis.patch.yml'), 'utf8')).toBe(patch)
     expect(manager.onboardingRequired('desktop')).toBe(true)
-    expect(manager.features('desktop')).toEqual({ market: false, remoteControl: false })
+    expect(manager.features('desktop')).toEqual({ market: false, remoteControl: false, dshMarket: true })
   } finally { write.mockRestore() }
 })
 it('refuses a symlinked profile before writing outside Next home', () => {
@@ -351,7 +367,7 @@ it('reads a Profile with a BOM for the selector without rewriting it', () => {
   const path = join(manager.ensure('work'), 'package.json')
   writeFileSync(path, `\uFEFF${readFileSync(path, 'utf8')}`)
   expect(manager.selectable('work')).toBe(true)
-  expect(manager.features('work')).toEqual({ remoteControl: false, market: false })
+  expect(manager.features('work')).toEqual({ remoteControl: false, market: false, dshMarket: true })
   expect(readFileSync(path, 'utf8').startsWith('\uFEFF')).toBe(true)
 })
 it('reads a Profile selection with a BOM', () => {
@@ -501,7 +517,7 @@ it('migrates legacy switches once and preserves later official plugin selections
   const overlay = JSON.parse(readFileSync(join(dir, 'desktop-next.cordis.patch.json'), 'utf8'))
   expect(overlay).toEqual([])
   manager.create('work')
-  expect(manager.features('work')).toEqual({ market: false, remoteControl: false })
+  expect(manager.features('work')).toEqual({ market: false, remoteControl: false, dshMarket: true })
 })
 
 it('never reselects a disabled dependency across a feature change', () => {
