@@ -74,6 +74,7 @@ import {
   type DesktopMarketSnapshot,
 } from './desktop-market.ts'
 import { DesktopShellConfig } from './settings-bridge.ts'
+import { PREINSTALLED_PLUGIN_BUNDLES } from './preinstalled-plugins.ts'
 
 /** Persistent profile managed by the desktop launcher and the ordinary dsh plugin command. */
 export const DESKTOP_PROFILE_NAME = 'desktop'
@@ -89,6 +90,8 @@ const AA_ROW_ID = 'agents-anywhere-bridge-next'
 const BIN_NAME = DESKTOP_PACKAGE_NAME
 const REQUIRED_BUNDLES = requiredWebBundles()
 const REQUIRED_BUNDLE_SET = new Set(REQUIRED_BUNDLES)
+/** A new Profile starts with the required Web template plus this installation's preinstalled bundles. */
+const INITIAL_BUNDLES = [...REQUIRED_BUNDLES, ...PREINSTALLED_PLUGIN_BUNDLES]
 const OBSOLETE_DESKTOP_BUNDLE_SET = new Set(['@deepseek-ai/dsh-desktop-app'])
 // Electron's patched fs/module APIs read this logical ASAR path directly. The
 // Desktop resolver bridges out-of-tree Profile plugins back into this virtual
@@ -727,7 +730,7 @@ function sameList(left: readonly string[], right: readonly string[]): boolean {
 export function ensureDesktopProfile(home: string = resolveDshHome()): string {
   const dir = resolveProfileDir(DESKTOP_PROFILE_NAME, home)
   if (!existsSync(join(dir, 'package.json'))) {
-    initProfile(dir, REQUIRED_BUNDLES)
+    initProfile(dir, INITIAL_BUNDLES)
   }
   const manifest = readProfileManifest(BIN_NAME, dir)
   const rawBundles = (manifest.dsh?.profile as { bundles?: unknown } | undefined)?.bundles
@@ -1104,7 +1107,7 @@ function loadRecoveryFilteredProfile(
     if (template === undefined) {
       throw new Error(`${BIN_NAME}: profile ${JSON.stringify(profileName)} does not exist`)
     }
-    initProfile(profileDir, template.bundles)
+    initProfile(profileDir, [...template.bundles, ...PREINSTALLED_PLUGIN_BUNDLES])
   }
   const manifest = retireScheduleBundle(profileDir, readProfileManifest(BIN_NAME, profileDir))
   const rawBundles = (manifest.dsh?.profile as { bundles?: unknown } | undefined)?.bundles

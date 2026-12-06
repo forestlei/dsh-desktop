@@ -14,11 +14,14 @@ import { pluginMarketPatch } from './profile-plugin-market.ts'
 import { RETIRED_SCHEDULE_BUNDLE, retiredSchedulePatch } from './profile-schedule.ts'
 import { removeLinkProjectionsSafely } from '../../dsh-plugin-desktop/src/link-projections.ts'
 import { insideArchive, unpackedPath } from './asar-archive-policy.ts'
+import { PREINSTALLED_PLUGIN_BUNDLES } from './preinstalled-plugins.ts'
 import { PROFILE_VERSIONED_BUNDLES, PROFILE_TEMPLATES, RETIRED_PROFILE_BUNDLES, profileOverlays } from './upstream-family.ts'
 import { OFFICIAL_IM_BUNDLE } from './upstream-family-labels.ts'
 
 export const NEXT_PACKAGE = fileURLToPath(new URL('../package.json', import.meta.url))
 export const WEB_BUNDLES = [...PROFILE_TEMPLATES.web!.bundles]
+/** A new Profile starts with the shipped Web template plus this installation's preinstalled bundles. */
+export const INITIAL_BUNDLES = [...WEB_BUNDLES, ...PREINSTALLED_PLUGIN_BUNDLES]
 const NEXT_BUNDLE_PATCH = fileURLToPath(new URL('../cordis.patch.yml', import.meta.url))
 /** How long removing on-demand bundles of another DSH release may hold up a Host start; pnpm runs offline. */
 const ON_DEMAND_REMOVAL_TIMEOUT_MS = 30_000
@@ -127,7 +130,7 @@ export class NextProfiles {
   ensure(name: string): string {
     const dir = this.directory(name)
     const existing = existsSync(join(dir, 'package.json'))
-    if (!existing) initProfile(dir, WEB_BUNDLES)
+    if (!existing) initProfile(dir, INITIAL_BUNDLES)
     if (existing) {
       removePrivateFileBom(join(dir, 'package.json'))
       const manifest = this.manifest(name)
@@ -149,7 +152,7 @@ export class NextProfiles {
     const dir = this.directory(name)
     mkdirSync(dirname(dir), { recursive: true, mode: 0o700 })
     mkdirSync(dir, { mode: 0o700 })
-    initProfile(dir, WEB_BUNDLES)
+    initProfile(dir, INITIAL_BUNDLES)
     this.setFeatures(name, DEFAULT_FEATURES)
     this.migrateSchedule(name)
     this.retireUpstreamBundles(name)

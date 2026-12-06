@@ -264,7 +264,32 @@
     "react": "19.3.1",
     "selfsigned": "5.5.0",
     "yaml": "^2.9.0",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@changfenhuang/dsh-genui": "0.17.0",
+    "@ebony-vinyl/dsh-our-free-model": "3.0.1",
+    "@furongjun1999/dsh-memory": "0.11.4",
+    "@goodandready/dsh-cron": "0.3.55",
+    "@linxin666/dsh-client-ui-git-graph": "0.4.14",
+    "@linxin666/dsh-client-ui-skill-explorer": "0.4.22",
+    "@linxin666/dsh-client-ui-task-board": "0.4.22",
+    "@linxin666/dsh-remote-web-ui": "0.4.22",
+    "@liustack/modlens": "3.27.6",
+    "@tt-a1i/archify-dsh": "1.2.0",
+    "billion-context": "0.1.218",
+    "cc-safety-net": "2.9.1",
+    "dsh-api-dashboard": "1.7.2",
+    "dsh-builtin-browser": "1.2.2",
+    "dsh-client-auto-continue": "0.22.0",
+    "dsh-context": "0.91.0",
+    "dsh-continual-evolve": "0.19.4",
+    "dsh-cost-meter": "1.9.104",
+    "dsh-image-gen": "0.12.6",
+    "dsh-market-gist-autosync": "0.2.1",
+    "dsh-mcp-connector": "0.2.125",
+    "dsh-session-manager": "0.7.13",
+    "dsh-tiddlywiki": "0.36.1",
+    "dsh-video-lens": "0.3.2",
+    "dsh-web-search-free": "1.11.1"
   },
   "optionalDependencies": {
     "@img/sharp-wasm32": "0.35.5"
@@ -553,7 +578,8 @@
       ".desktop-build/payload/build/**/*",
       "**/node_modules/@deepseek-ai/dsh-skill-office/**/*",
       "**/node_modules/@deepseek-ai/dsh-cua-macos/**/*",
-      "**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*"
+      "**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*",
+      "**/node_modules/@ebony-vinyl/dsh-our-free-model/**/*"
     ]
   }
 }

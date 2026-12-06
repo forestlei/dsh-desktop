@@ -24,10 +24,14 @@ const ALLOWED_LICENSES = new Set([
   'Apache-2.0',
   'BSD-2-Clause',
   'BSD-3-Clause',
+  // The tiddlywiki engine declares the generic permissive "BSD" string.
+  'BSD',
   'ISC',
   '0BSD',
   'Unlicense',
   'MPL-2.0',
+  // Blue Oak Model License 1.0.0 is OSI-approved and permissive.
+  'BlueOak-1.0.0',
   'CC0-1.0',
   '(MIT OR CC0-1.0)',
   'Zlib',
