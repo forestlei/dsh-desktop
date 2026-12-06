@@ -9,9 +9,11 @@
  * `engines.dsh`/peerDependencies exclude it is skipped by the compatibility preflight.
  * dsh-builtin-browser stays at 1.2.1 because 1.2.2 probes the process tree for an
  * Electron binary synchronously while it loads, blocking Host startup for over a minute.
+ * @changfenhuang/dsh-genui and billion-context are not shipped: genui's client entry
+ * throws on the official React runtime, and billion-context's archived proxy cannot be
+ * spawned by a system Node.
  */
 export const PREINSTALLED_PLUGIN_BUNDLES = [
-  '@changfenhuang/dsh-genui',
   '@ebony-vinyl/dsh-our-free-model',
   '@furongjun1999/dsh-memory',
   '@goodandready/dsh-cron',
@@ -21,7 +23,6 @@ export const PREINSTALLED_PLUGIN_BUNDLES = [
   '@linxin666/dsh-remote-web-ui',
   '@liustack/modlens',
   '@tt-a1i/archify-dsh',
-  'billion-context',
   'cc-safety-net',
   'dsh-api-dashboard',
   'dsh-builtin-browser',

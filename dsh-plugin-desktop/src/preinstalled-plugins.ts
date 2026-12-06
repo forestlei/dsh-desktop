@@ -9,10 +9,12 @@
  * runtime. @linxin666/dsh-client-ui-skill-explorer, task-board and remote-web-ui stay at
  * 0.4.14 because 0.4.22 requires dsh >=0.2.3-alpha.2; dsh-builtin-browser stays at 1.0.1
  * and dsh-web-search-free at 1.10.0 because their newer releases require dsh >=0.2.2-rc.2.
- * Keep this list in step with dsh-plugin-desktop-beta/src/preinstalled-plugins.ts.
+ * @changfenhuang/dsh-genui and billion-context are not shipped: genui's client entry
+ * throws on the official React runtime, and billion-context's archived proxy cannot be
+ * spawned by a system Node. Keep this list in step with
+ * dsh-plugin-desktop-beta/src/preinstalled-plugins.ts.
  */
 export const PREINSTALLED_PLUGIN_BUNDLES = [
-  '@changfenhuang/dsh-genui',
   '@ebony-vinyl/dsh-our-free-model',
   '@furongjun1999/dsh-memory',
   '@goodandready/dsh-cron',
@@ -22,7 +24,6 @@ export const PREINSTALLED_PLUGIN_BUNDLES = [
   '@linxin666/dsh-remote-web-ui',
   '@liustack/modlens',
   '@tt-a1i/archify-dsh',
-  'billion-context',
   'cc-safety-net',
   'dsh-api-dashboard',
   'dsh-builtin-browser',
