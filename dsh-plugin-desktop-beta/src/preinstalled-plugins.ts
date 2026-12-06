@@ -38,3 +38,33 @@ export const PREINSTALLED_PLUGIN_BUNDLES = [
   'dsh-video-lens',
   'dsh-web-search-free',
 ] as const
+
+/** Version of the shipped preinstalled selection, recorded in each Beta-owned Profile. */
+export const PREINSTALLED_PLUGIN_SET_VERSION = 1
+/** Bundles an earlier preinstalled selection shipped and this one no longer carries. */
+export const RETIRED_PREINSTALLED_PLUGIN_BUNDLES = [
+  '@anysearch/anysearch-dsh',
+  '@changfenhuang/dsh-genui',
+  'billion-context',
+] as const
+const PROFILE_TEMPLATE_BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] as const
+
+/**
+ * Merge this release's preinstalled selection into an existing Beta Profile: remove the bundles
+ * this release no longer carries, and add the ones it now ships. A Profile that already holds
+ * the version marker is not reconciled again, so a plugin the user removes stays removed.
+ * @param bundles - The Profile's current bundle selection.
+ * @returns The reconciled selection, or undefined when it already matches.
+ */
+export function reconcilePreinstalledBundles(bundles: readonly string[]): string[] | undefined {
+  const retired: readonly string[] = RETIRED_PREINSTALLED_PLUGIN_BUNDLES
+  const preinstalled: readonly string[] = PREINSTALLED_PLUGIN_BUNDLES
+  const kept = bundles.filter(bundle => !retired.includes(bundle))
+  const missing = preinstalled.filter(bundle => !kept.includes(bundle))
+  if (kept.length === bundles.length && missing.length === 0) return undefined
+  const template: readonly string[] = PROFILE_TEMPLATE_BUNDLES
+  const boundary = kept.findIndex(bundle => !template.includes(bundle) && !preinstalled.includes(bundle))
+  const merged = [...kept]
+  merged.splice(boundary === -1 ? merged.length : boundary, 0, ...missing)
+  return merged
+}

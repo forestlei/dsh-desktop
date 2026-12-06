@@ -90,6 +90,26 @@ it('opens an existing Web Profile without recording a Next bundle for other laun
   manager.ensure('work')
   expect(readFileSync(path, 'utf8')).toBe(marked)
 })
+it('reconciles the shipped preinstalled selection into an existing Beta Profile once', () => {
+  const manager = profiles()
+  const file = join(manager.ensure('desktop'), 'package.json')
+  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  manifest.dsh.profile.bundles = manifest.dsh.profile.bundles.filter((name: string) => name !== '@ebony-vinyl/dsh-our-free-model')
+  manifest.dsh.profile.bundles.push('@anysearch/anysearch-dsh', '@changfenhuang/dsh-genui', 'billion-context')
+  delete manifest.dsh.desktopPreinstalledPlugins
+  writeFileSync(file, JSON.stringify(manifest))
+  manager.ensure('desktop')
+  const migrated = JSON.parse(readFileSync(file, 'utf8'))
+  expect(migrated.dsh.profile.bundles).toContain('@ebony-vinyl/dsh-our-free-model')
+  for (const retired of ['@anysearch/anysearch-dsh', '@changfenhuang/dsh-genui', 'billion-context']) {
+    expect(migrated.dsh.profile.bundles).not.toContain(retired)
+  }
+  expect(migrated.dsh.desktopPreinstalledPlugins).toBe(1)
+  migrated.dsh.profile.bundles = migrated.dsh.profile.bundles.filter((name: string) => name !== '@ebony-vinyl/dsh-our-free-model')
+  writeFileSync(file, JSON.stringify(migrated))
+  manager.ensure('desktop')
+  expect(JSON.parse(readFileSync(file, 'utf8')).dsh.profile.bundles).not.toContain('@ebony-vinyl/dsh-our-free-model')
+})
 it('isolates profile configuration and preserves existing files on ensure', () => {
   const manager = profiles()
   const first = manager.ensure('desktop')

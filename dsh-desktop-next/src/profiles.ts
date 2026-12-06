@@ -14,7 +14,7 @@ import { pluginMarketPatch } from './profile-plugin-market.ts'
 import { RETIRED_SCHEDULE_BUNDLE, retiredSchedulePatch } from './profile-schedule.ts'
 import { removeLinkProjectionsSafely } from '../../dsh-plugin-desktop/src/link-projections.ts'
 import { insideArchive, unpackedPath } from './asar-archive-policy.ts'
-import { PREINSTALLED_PLUGIN_BUNDLES } from './preinstalled-plugins.ts'
+import { PREINSTALLED_PLUGIN_BUNDLES, PREINSTALLED_PLUGIN_SET_VERSION, reconcilePreinstalledBundles } from './preinstalled-plugins.ts'
 import { PROFILE_VERSIONED_BUNDLES, PROFILE_TEMPLATES, RETIRED_PROFILE_BUNDLES, profileOverlays } from './upstream-family.ts'
 import { OFFICIAL_IM_BUNDLE } from './upstream-family-labels.ts'
 
@@ -39,6 +39,8 @@ export const DEFAULT_FEATURES: Readonly<Features> = { remoteControl: false, mark
 interface ProfileManifest {
   dsh: {
     desktopNextPlugins?: number
+    /** The preinstalled selection this Beta-owned Profile has already reconciled. */
+    desktopPreinstalledPlugins?: number
     /**
      * Scheduled Tasks migration step: 1 carried 0.1.7 Web-row choices onto the
      * rc.2 optional bundle, 2 retired that bundle once upstream removed it.
@@ -146,6 +148,7 @@ export class NextProfiles {
     } else this.setFeatures(name, DEFAULT_FEATURES)
     this.migrateSchedule(name)
     this.retireUpstreamBundles(name)
+    this.reconcilePreinstalled(name)
     return dir
   }
   create(name: string): string {
@@ -156,6 +159,7 @@ export class NextProfiles {
     this.setFeatures(name, DEFAULT_FEATURES)
     this.migrateSchedule(name)
     this.retireUpstreamBundles(name)
+    this.reconcilePreinstalled(name)
     return dir
   }
   /** Remove obsolete upstream bundle selections after a recovery backup; keep all user patches. */
@@ -166,6 +170,26 @@ export class NextProfiles {
     if (bundles.length === manifest.dsh.profile.bundles.length) return
     new NextRecovery(this).backup(name, 'before-upstream-bundle-retirement')
     manifest.dsh.profile.bundles = bundles
+    atomicJson(join(this.directory(name), 'package.json'), manifest)
+  }
+  /**
+   * Merge this release's preinstalled selection into a Beta-owned Profile once. Upgrading an
+   * existing Profile adds the plugins this release now ships and removes the ones it dropped,
+   * while the stored marker keeps a later user removal from coming back.
+   * @param name - Profile name.
+   */
+  private reconcilePreinstalled(name: string): void {
+    const manifest = this.manifest(name)
+    if (manifest.dsh.desktopNextPlugins !== 1 || manifest.dsh.desktopPreinstalledPlugins === PREINSTALLED_PLUGIN_SET_VERSION) return
+    const bundles = reconcilePreinstalledBundles(manifest.dsh.profile.bundles)
+    if (bundles === undefined) {
+      manifest.dsh.desktopPreinstalledPlugins = PREINSTALLED_PLUGIN_SET_VERSION
+      atomicJson(join(this.directory(name), 'package.json'), manifest)
+      return
+    }
+    new NextRecovery(this).backup(name, 'before-preinstalled-plugins')
+    manifest.dsh.profile.bundles = bundles
+    manifest.dsh.desktopPreinstalledPlugins = PREINSTALLED_PLUGIN_SET_VERSION
     atomicJson(join(this.directory(name), 'package.json'), manifest)
   }
   features(name: string): Features {
