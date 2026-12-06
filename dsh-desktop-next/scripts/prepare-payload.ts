@@ -12,6 +12,7 @@ import { DESKTOP_RUNTIME_FILE, physicalPayload, sealPayloadAsync, type DesktopRu
 import { packagingStep, packagingStepSync } from './packaging-step.ts'
 import { windowsCodePayload, writeWindowsCodeFiles } from './windows-asar-unpack.ts'
 import { windowsArchitecture } from '../../dsh-plugin-desktop/scripts/windows-architecture.ts'
+import { PREINSTALLED_PLUGIN_BUNDLES } from '../src/preinstalled-plugins.ts'
 
 /**
  * Shell entries copied beside the dependency tree; `package.json` is written separately. Windows and Linux show the
@@ -285,6 +286,13 @@ export async function preparePayload(options: PreparePayloadOptions): Promise<De
   const modules = join(output, 'node_modules')
   packagingStepSync('payload:copy-dependencies', () => {
     for (const pkg of closure) copyPackage(pkg, modules, target)
+  })
+  packagingStepSync('payload:verify-preinstalled', () => {
+    for (const name of PREINSTALLED_PLUGIN_BUNDLES) {
+      if (!existsSync(join(modules, ...name.split('/'), 'package.json'))) {
+        throw new Error(`Next payload: preinstalled bundle ${name} is not in the payload`)
+      }
+    }
   })
   log(`Materialized ${String(closure.length)} packages for ${target.platform} ${target.archs.join('/')}`)
   const transform = createTransformer(output, {}, undefined)

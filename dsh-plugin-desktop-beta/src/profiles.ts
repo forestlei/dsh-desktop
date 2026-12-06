@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSy
 import { createRequire } from 'node:module'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { getDshRuntimeVersion, initProfile, loadOverlayPatches, loadProfileDirectory, readProfilePatches, sanitizeProfile, type Profile, type ProfileContext, type ProfilePnpmInvocation } from '@deepseek-ai/dsh-app-boot'
+
 import { withFileLock } from '@deepseek-ai/dsh-atomic-write'
 import { atomicJson, atomicText, readPrivateFile, removePrivateFileBom } from './private-files.ts'
 import { NextRecovery } from './recovery.ts'
@@ -154,6 +154,7 @@ export class NextProfiles {
     this.retireUpstreamBundles(name)
     this.reconcilePreinstalled(name)
     this.reconcileDefaultMarket(name)
+    this.pruneUnavailablePreinstalled(name)
     return dir
   }
   create(name: string): string {
@@ -166,6 +167,7 @@ export class NextProfiles {
     this.retireUpstreamBundles(name)
     this.reconcilePreinstalled(name)
     this.reconcileDefaultMarket(name)
+    this.pruneUnavailablePreinstalled(name)
     return dir
   }
   /** Remove obsolete upstream bundle selections after a recovery backup; keep all user patches. */
@@ -214,6 +216,30 @@ export class NextProfiles {
     }
     manifest.dsh.desktopPreinstalledMarket = PREINSTALLED_MARKET_SET_VERSION
     atomicJson(join(this.directory(name), 'package.json'), manifest)
+  }
+  /**
+   * Drop preinstalled bundle names this installation and Profile cannot resolve, so the plugin
+   * list never keeps an entry that would only appear as unusable.
+   * @param name - Profile name.
+   */
+  private pruneUnavailablePreinstalled(name: string): void {
+    const dir = this.directory(name)
+    const manifest = this.manifest(name)
+    const preinstalled: readonly string[] = PREINSTALLED_PLUGIN_BUNDLES
+    const unavailable = manifest.dsh.profile.bundles.filter(bundle => preinstalled.includes(bundle)
+      && !this.resolvesBundle(bundle, dir))
+    if (unavailable.length === 0) return
+    new NextRecovery(this).backup(name, 'before-unresolved-preinstalled-removal')
+    manifest.dsh.profile.bundles = manifest.dsh.profile.bundles.filter(bundle => !unavailable.includes(bundle))
+    atomicJson(join(dir, 'package.json'), manifest)
+  }
+  private resolvesBundle(bundle: string, dir: string): boolean {
+    try {
+      resolveBundleDir('dsh', bundle, NEXT_PACKAGE, dir)
+      return true
+    } catch {
+      return false
+    }
   }
   features(name: string): Features {
     const manifest = this.manifest(name)
