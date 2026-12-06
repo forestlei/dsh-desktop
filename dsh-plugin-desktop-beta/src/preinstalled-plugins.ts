@@ -7,6 +7,8 @@
  *
  * The pins in package.json follow the running DSH release; a bundle whose declared
  * `engines.dsh`/peerDependencies exclude it is skipped by the compatibility preflight.
+ * dsh-builtin-browser stays at 1.2.1 because 1.2.2 probes the process tree for an
+ * Electron binary synchronously while it loads, blocking Host startup for over a minute.
  */
 export const PREINSTALLED_PLUGIN_BUNDLES = [
   '@changfenhuang/dsh-genui',
