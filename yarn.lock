@@ -1584,10 +1584,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@deepseek-ai/cosmokit@npm:~1.10.0-alpha.4":
+  version: 1.10.0-alpha.4
+  resolution: "@deepseek-ai/cosmokit@npm:1.10.0-alpha.4"
+  checksum: 10c0/819099491706deb2a513cf7c6147c4a05b4ebb8f24794c24cfb217eadabfa0b291b160fbbe54798e2a29bbe895137b937555bb576dd785fd340b58e38b1b9e47
+  languageName: node
+  linkType: hard
+
 "@deepseek-ai/cosmokit@npm:~1.8.6":
   version: 1.8.6
   resolution: "@deepseek-ai/cosmokit@npm:1.8.6"
   checksum: 10c0/722436ef5bc6d11a30d5d8954ffb8d40d206e2c27e9c58ffd88bd2a10f41f985e4df93e8158b4e425f06d6d8be2a1ee26a572e385aca902cf03b3a8cc8f55c76
+  languageName: node
+  linkType: hard
+
+"@deepseek-ai/cosmokit@npm:~1.9.0":
+  version: 1.9.0
+  resolution: "@deepseek-ai/cosmokit@npm:1.9.0"
+  checksum: 10c0/2fe9e0d801ed5e8c140a886501eb2c0466d244eccb50f41a616e74795b9b66ea152c6c6d13379d6f71dc55adad990b1c01104a2c3ef16db2f13097d0c6c96be4
   languageName: node
   linkType: hard
 
@@ -14106,6 +14120,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@deepseek-ai/schemastery@npm:^3.18.1, @deepseek-ai/schemastery@npm:^3.18.3":
+  version: 3.19.0
+  resolution: "@deepseek-ai/schemastery@npm:3.19.0"
+  dependencies:
+    "@deepseek-ai/cosmokit": "npm:~1.9.0"
+    "@standard-schema/spec": "npm:^1.1.0"
+  checksum: 10c0/4ffd09f4183753dfa9f1b25047adfc8bb58c08257f8cf12ffa74d602aef43db008836c40a58475c42486379d9d2bdf69a45e63b83979ac5c65f3b6f3c3cd27ae
+  languageName: node
+  linkType: hard
+
 "@deepseek-ai/schemastery@npm:^3.18.5, @deepseek-ai/schemastery@npm:~3.18.5":
   version: 3.18.5
   resolution: "@deepseek-ai/schemastery@npm:3.18.5"
@@ -14123,6 +14147,16 @@ __metadata:
     "@deepseek-ai/cosmokit": "npm:~1.10.0-alpha.3"
     "@standard-schema/spec": "npm:^1.1.0"
   checksum: 10c0/ce1aa8871d22bb0deb3ee4951236413f1cb63c888e53dab7dacc904deac1dae078e76a594e5d6c27552a702d78392b95314ddd25ee9fc579fca294ffed062271
+  languageName: node
+  linkType: hard
+
+"@deepseek-ai/schemastery@npm:~3.20.0-alpha.1":
+  version: 3.20.0-alpha.4
+  resolution: "@deepseek-ai/schemastery@npm:3.20.0-alpha.4"
+  dependencies:
+    "@deepseek-ai/cosmokit": "npm:~1.10.0-alpha.4"
+    "@standard-schema/spec": "npm:^1.1.0"
+  checksum: 10c0/a645a36e4177c3839c8d49201fabbea6208ecfa88bcbb2e5e9dc4a5e940ba4330fbc784302fd8409a65dff03c79e2d1a54b5ab986f01e8d40407246437a231f2
   languageName: node
   linkType: hard
 
@@ -14332,6 +14366,19 @@ __metadata:
     marked: "npm:18.0.11"
     marked-cjk-friendly: "npm:0.1.2"
   checksum: 10c0/16b7f3381c5639072c1159fbca0da72ffb50309bbff3a0e7048de095ea35768cf28a1818630c3da696ff2cf547cab40f75f2ffcd662b67a32953a49515bc8bcb
+  languageName: node
+  linkType: hard
+
+"@ebony-vinyl/dsh-our-free-model@npm:3.0.1":
+  version: 3.0.1
+  resolution: "@ebony-vinyl/dsh-our-free-model@npm:3.0.1"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.0.2
+    "@deepseek-ai/dsh-commands": ^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.1 || ^0.2.2-rc.1
+    "@deepseek-ai/dsh-credentials": ^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.1 || ^0.2.2-rc.1
+    "@deepseek-ai/dsh-llm": ^0.1.2-rc.1 || ^0.1.7-rc.2 || ^0.2.0-rc.1 || ^0.2.1-rc.1 || ^0.2.2-rc.1
+    "@deepseek-ai/schemastery": ^3.18.4
+  checksum: 10c0/c737710f548652e89d1d9f2fd3e8a09d76fe0c5d132ed532fbf28165947c46ab03decc7f6c7f444afecafae2f41393e71ed7799115a46595e2243b7d872e1f66
   languageName: node
   linkType: hard
 
@@ -14669,6 +14716,68 @@ __metadata:
   version: 0.0.23
   resolution: "@fuman/utils@npm:0.0.23"
   checksum: 10c0/0cd58898e489674e7cb0f6e8c6deb792fded124bf0e04344ca8bc190c3b1a5c5e014314b042fb64fea17ffb0ebaf2ec33f392787d3847e7474a8c9496bab9d61
+  languageName: node
+  linkType: hard
+
+"@furongjun1999/dsh-memory@npm:0.11.4":
+  version: 0.11.4
+  resolution: "@furongjun1999/dsh-memory@npm:0.11.4"
+  dependencies:
+    "@deepseek-ai/schemastery": "npm:^3.18.1"
+  peerDependencies:
+    "@deepseek-ai/cordis": ">=4.0.1"
+    "@deepseek-ai/dsh-llm": ">=0.1.0-rc.6"
+    "@deepseek-ai/dsh-session": ">=0.1.0-rc.6"
+    "@deepseek-ai/dsh-system-prompt": ">=0.1.0-rc.6"
+    "@deepseek-ai/dsh-tools": ">=0.1.0-rc.6"
+  peerDependenciesMeta:
+    "@deepseek-ai/cordis":
+      optional: true
+    "@deepseek-ai/dsh-llm":
+      optional: true
+    "@deepseek-ai/dsh-session":
+      optional: true
+    "@deepseek-ai/dsh-system-prompt":
+      optional: true
+    "@deepseek-ai/dsh-tools":
+      optional: true
+  bin:
+    dsh-memory: lib/cli.js
+    lingshu: lib/cli.js
+    lingshu-init: lib/init.js
+  checksum: 10c0/f88af0706f1b9ab1c38e2491148e32d64ecfad38c0a4f2c4361aafa3482ce780a8c5b68399c3a45281fcdc059338ebce1603d95daa631531dae6e1f38d4814cc
+  languageName: node
+  linkType: hard
+
+"@goodandready/dsh-cron@npm:0.3.55":
+  version: 0.3.55
+  resolution: "@goodandready/dsh-cron@npm:0.3.55"
+  dependencies:
+    croner: "npm:^10.0.1"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.0.1
+    "@deepseek-ai/dsh-agent": ">=0.1.0-rc.6 <0.1.1 || >=0.1.1-rc.1 <0.1.2 || >=0.1.2-alpha.1 <1.0.0"
+    "@deepseek-ai/dsh-llm": ">=0.1.0-rc.6 <0.1.1 || >=0.1.1-rc.1 <0.1.2 || >=0.1.2-alpha.1 <1.0.0"
+    "@deepseek-ai/dsh-session": ">=0.1.0-rc.6 <0.1.1 || >=0.1.1-rc.1 <0.1.2 || >=0.1.2-alpha.1 <1.0.0"
+    "@deepseek-ai/dsh-settings": ">=0.1.0-rc.6 <0.1.1 || >=0.1.1-rc.1 <0.1.2 || >=0.1.2-alpha.1 <1.0.0"
+    "@deepseek-ai/dsh-tools": ">=0.1.0-rc.6 <0.1.1 || >=0.1.1-rc.1 <0.1.2 || >=0.1.2-alpha.1 <1.0.0"
+    "@deepseek-ai/schemastery": ^3.18.1
+  peerDependenciesMeta:
+    "@deepseek-ai/cordis":
+      optional: true
+    "@deepseek-ai/dsh-agent":
+      optional: true
+    "@deepseek-ai/dsh-llm":
+      optional: true
+    "@deepseek-ai/dsh-session":
+      optional: true
+    "@deepseek-ai/dsh-settings":
+      optional: true
+    "@deepseek-ai/dsh-tools":
+      optional: true
+    "@deepseek-ai/schemastery":
+      optional: true
+  checksum: 10c0/2b49a44ad7b84b6cc24a62444a0595d1f325ded6570e34211318b4bf674458b01e88b095b5b14338bc38c750b4c5c787f728c8a1c29f6a77127d5f91d9d5eb74
   languageName: node
   linkType: hard
 
@@ -15164,6 +15273,112 @@ __metadata:
     typescript:
       optional: true
   checksum: 10c0/ee6d3c47c1dddf2495ce283cf7762442011c2cf1e725f93064adac18d567a96cbd34dd984974c40e1a5e637b53e81d33ddc186422e74d997dfc7e201698e2aca
+  languageName: node
+  linkType: hard
+
+"@linxin666/dsh-client-ui-git-graph@npm:0.4.14":
+  version: 0.4.14
+  resolution: "@linxin666/dsh-client-ui-git-graph@npm:0.4.14"
+  dependencies:
+    "@deepseek-ai/schemastery": "npm:^3.18.5"
+  peerDependencies:
+    "@deepseek-ai/dsh": ">=0.2.1-rc.3"
+    react: ^18.2.0
+  checksum: 10c0/e546a0c2fd25023f9bd527e70ee73cec51e73e54474d00d2f3c0c8b6445493933300e85bc276f8f4e724bba482440d68566ed135452ac4cd0ddf1064c175a7a7
+  languageName: node
+  linkType: hard
+
+"@linxin666/dsh-client-ui-skill-explorer@npm:0.4.14":
+  version: 0.4.14
+  resolution: "@linxin666/dsh-client-ui-skill-explorer@npm:0.4.14"
+  peerDependencies:
+    "@deepseek-ai/dsh": ">=0.2.1-rc.3"
+    react: ^18.2.0
+  checksum: 10c0/d79d7bd6a541b84124264e26ec19c13e5828f0ded6c227c42fcd73207baf94960444532269ca98a475bb73293f71c74a1d21ba96700a364bb5024d1f823a091b
+  languageName: node
+  linkType: hard
+
+"@linxin666/dsh-client-ui-skill-explorer@npm:0.4.22":
+  version: 0.4.22
+  resolution: "@linxin666/dsh-client-ui-skill-explorer@npm:0.4.22"
+  peerDependencies:
+    "@deepseek-ai/dsh": ">=0.2.3-alpha.2"
+    react: ^18.2.0
+  checksum: 10c0/8e141588b5f8b469955241b3e51a7da04dbb88de8c2e2a3ada8ab628f1bc66fd646dd2d77dff5278a9a3de08b1a0024a366354931b6960b43cbbd9268f85407a
+  languageName: node
+  linkType: hard
+
+"@linxin666/dsh-client-ui-task-board@npm:0.4.14":
+  version: 0.4.14
+  resolution: "@linxin666/dsh-client-ui-task-board@npm:0.4.14"
+  dependencies:
+    "@deepseek-ai/schemastery": "npm:^3.18.5"
+    marked: "npm:^18.0.14"
+  peerDependencies:
+    "@deepseek-ai/dsh": ">=0.2.1-rc.3"
+    react: ^18.2.0
+  checksum: 10c0/a19f36b66069418a81a3ba53011a0c3ae1ea3dd477a2e24840bde0652fc9e78c11ac86dc0c77fc82d8e088182e8a681a4226b8c6d8440ffa8f5d2e9d1cc46893
+  languageName: node
+  linkType: hard
+
+"@linxin666/dsh-client-ui-task-board@npm:0.4.22":
+  version: 0.4.22
+  resolution: "@linxin666/dsh-client-ui-task-board@npm:0.4.22"
+  dependencies:
+    "@deepseek-ai/schemastery": "npm:~3.20.0-alpha.1"
+    marked: "npm:^18.0.14"
+  peerDependencies:
+    "@deepseek-ai/dsh": ">=0.2.3-alpha.2"
+    react: ^18.2.0
+  checksum: 10c0/56ff9645ace8be274eb062589b38b120907f949e49fb38e478f64f61835fe53f6bfe848756a92d7ef61dd78f51e6e4a9b6ec68f753da7dee8182f65671b259b4
+  languageName: node
+  linkType: hard
+
+"@linxin666/dsh-remote-web-ui@npm:0.4.14":
+  version: 0.4.14
+  resolution: "@linxin666/dsh-remote-web-ui@npm:0.4.14"
+  dependencies:
+    "@deepseek-ai/schemastery": "npm:^3.18.5"
+    cloudflared: "npm:^0.7.3"
+    clsx: "npm:^2.1.1"
+    qrcode.react: "npm:^4.2.0"
+    yaml: "npm:^2.8.2"
+    zod: "npm:^4.4.3"
+  peerDependencies:
+    "@deepseek-ai/dsh": ">=0.2.1-rc.3"
+    react: ^18.2.0
+    react-dom: ^18.2.0
+  checksum: 10c0/1b0d7d24e6b45d01c3d3d2c88baa7f69883aaf7771060599a4fef68f470a758fad1ab694085b216263e196e37f3042928bcd06a7170bfd9fdbbb8b5a9ba2c91b
+  languageName: node
+  linkType: hard
+
+"@linxin666/dsh-remote-web-ui@npm:0.4.22":
+  version: 0.4.22
+  resolution: "@linxin666/dsh-remote-web-ui@npm:0.4.22"
+  dependencies:
+    "@deepseek-ai/schemastery": "npm:~3.20.0-alpha.1"
+    cloudflared: "npm:^0.7.3"
+    clsx: "npm:^2.1.1"
+    qrcode.react: "npm:^4.2.0"
+    yaml: "npm:^2.8.2"
+    zod: "npm:4.6.6"
+  peerDependencies:
+    "@deepseek-ai/dsh": ">=0.2.3-alpha.2"
+    react: ^18.2.0
+    react-dom: ^18.2.0
+  checksum: 10c0/a8f879089bb61dd667839fab05fe1510f82ea8145c297fee8771a3e769db5a5293df34c85a92065fa10afca622cdd68d546ab87c09c7543333830c0191edf097
+  languageName: node
+  linkType: hard
+
+"@liustack/modlens@npm:3.27.6":
+  version: 3.27.6
+  resolution: "@liustack/modlens@npm:3.27.6"
+  dependencies:
+    commander: "npm:^13.1.0"
+    undici: "npm:^8.10.0"
+  bin:
+    modlens: dist/main.js
+  checksum: 10c0/54c4caa0d04bdce4dc85880d4dc6782a74a627c925498e066e0877d7eb4275195075b7d747c2a9945d338bd9191ea4c2bde9b03404354f91fd78656f1a4bd60f
   languageName: node
   linkType: hard
 
@@ -16533,6 +16748,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@tt-a1i/archify-dsh@npm:1.2.0":
+  version: 1.2.0
+  resolution: "@tt-a1i/archify-dsh@npm:1.2.0"
+  checksum: 10c0/0a110751a1c3460adc325c6da9126c67f85fab8509fddabf28e1e0fc975aa04f9c5394a023ea9fa4a3fdf0dedebbe5168ea99d9398f030dff29d9016978e2893
+  languageName: node
+  linkType: hard
+
 "@tybys/wasm-util@npm:^0.10.2, @tybys/wasm-util@npm:^0.10.3":
   version: 0.10.3
   resolution: "@tybys/wasm-util@npm:0.10.3"
@@ -17253,6 +17475,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"acorn@npm:8.15.0":
+  version: 8.15.0
+  resolution: "acorn@npm:8.15.0"
+  bin:
+    acorn: bin/acorn
+  checksum: 10c0/dec73ff59b7d6628a01eebaece7f2bdb8bb62b9b5926dcad0f8931f2b8b79c2be21f6c68ac095592adb5adb15831a3635d9343e6a91d028bbe85d564875ec3ec
+  languageName: node
+  linkType: hard
+
 "acorn@npm:^8.11.0, acorn@npm:^8.18.0":
   version: 8.19.0
   resolution: "acorn@npm:8.19.0"
@@ -17940,6 +18171,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"cc-safety-net@npm:2.9.1":
+  version: 2.9.1
+  resolution: "cc-safety-net@npm:2.9.1"
+  peerDependencies:
+    "@opencode-ai/plugin": ^1.18.29
+    "@opencode/plugin": ^2.0.6
+  peerDependenciesMeta:
+    "@opencode-ai/plugin":
+      optional: true
+    "@opencode/plugin":
+      optional: true
+  bin:
+    cc-safety-net: dist/bin/cc-safety-net.js
+    ccsn: dist/bin/cc-safety-net.js
+  checksum: 10c0/2a504abc07a1ebb39ea4cdda69f344b270e122639a95ef514c97c78a1e1690c08fbfe94090b8d25af8e359cf663793f779621c432540750c776767ca44740851
+  languageName: node
+  linkType: hard
+
 "ccount@npm:^2.0.0":
   version: 2.0.1
   resolution: "ccount@npm:2.0.1"
@@ -18099,6 +18348,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"cloudflared@npm:^0.7.3":
+  version: 0.7.3
+  resolution: "cloudflared@npm:0.7.3"
+  bin:
+    cloudflared: ./lib/cloudflared.js
+  checksum: 10c0/b0902ae9ae35a4611b7e69cdfbe52beaefa60d8b399cb5cc6fc5c3b6535513bbcc1cc2ca9b869fde41f076bb31960c1bec4580e72be12b0affd41c9a529313fa
+  languageName: node
+  linkType: hard
+
 "clsx@npm:2.1.1, clsx@npm:^2.1.1":
   version: 2.1.1
   resolution: "clsx@npm:2.1.1"
@@ -18149,6 +18407,13 @@ __metadata:
   version: 11.1.0
   resolution: "commander@npm:11.1.0"
   checksum: 10c0/13cc6ac875e48780250f723fb81c1c1178d35c5decb1abb1b628b3177af08a8554e76b2c0f29de72d69eef7c864d12613272a71fabef8047922bc622ab75a179
+  languageName: node
+  linkType: hard
+
+"commander@npm:^13.1.0":
+  version: 13.1.0
+  resolution: "commander@npm:13.1.0"
+  checksum: 10c0/7b8c5544bba704fbe84b7cab2e043df8586d5c114a4c5b607f83ae5060708940ed0b5bd5838cf8ce27539cde265c1cbd59ce3c8c6b017ed3eec8943e3a415164
   languageName: node
   linkType: hard
 
@@ -18316,6 +18581,13 @@ __metadata:
     typescript:
       optional: true
   checksum: 10c0/132d32863c0b3d9ace7010a10011e09089532b36e3b11e02004d671dcbd8b8f2f16293b82d510d9c15890f30358baf8722127c7b1c011449c90b6a178f9c6594
+  languageName: node
+  linkType: hard
+
+"croner@npm:^10.0.1":
+  version: 10.0.1
+  resolution: "croner@npm:10.0.1"
+  checksum: 10c0/b1a022f8c786b19799e662e0f11686937e97133e386efa2859e316ba64b7a9c2ecd0d1500cdbe3157625ff7e9af8584c7d6e41c9a17db892c731f83be464bc92
   languageName: node
   linkType: hard
 
@@ -18699,6 +18971,115 @@ __metadata:
   languageName: node
   linkType: hard
 
+"dsh-api-dashboard@npm:1.7.2":
+  version: 1.7.2
+  resolution: "dsh-api-dashboard@npm:1.7.2"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.0.1
+    "@deepseek-ai/dsh": ^0.1.0-rc.6 || ^0.2.0-rc.2
+    "@deepseek-ai/dsh-credentials": ^0.1.0-rc.6 || ^0.2.0-rc.2
+    "@deepseek-ai/schemastery": ^3.18.1
+    semver: ^7.8.5
+    zod: ^4.4.3
+  peerDependenciesMeta:
+    "@deepseek-ai/cordis":
+      optional: true
+    "@deepseek-ai/dsh":
+      optional: true
+    "@deepseek-ai/dsh-credentials":
+      optional: true
+    "@deepseek-ai/schemastery":
+      optional: true
+    semver:
+      optional: true
+    zod:
+      optional: true
+  checksum: 10c0/2288aa6e2a38bf42317c32e415572dda6e7646e401e6ed0769001091729f8528db7655662fe3250b9d90d77fc8e281c47e6906b5169b6423e4d50b3a713fa038
+  languageName: node
+  linkType: hard
+
+"dsh-better-sidebar@npm:0.34.0-alpha.3":
+  version: 0.34.0-alpha.3
+  resolution: "dsh-better-sidebar@npm:0.34.0-alpha.3"
+  dependencies:
+    ws: "npm:^8.18.0"
+    yaml: "npm:^2.9.1"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.2.0-alpha.2
+    "@deepseek-ai/dsh-agent": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-client-locale": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-client-ui-conversation": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-client-ui-input-trigger": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-client-ui-primitives": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-client-ui-settings": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-client-ui-sidebar-right": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-client-ui-slots": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-host-webserver": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-llm": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-session": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-settings": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-subagent": ^0.2.3-alpha.3
+    "@deepseek-ai/dsh-tools": ^0.2.3-alpha.3
+    "@deepseek-ai/schemastery": ">=3.20.0-alpha.2 <4"
+    react: ^18.2.0
+    react-dom: ^18.2.0
+  peerDependenciesMeta:
+    "@deepseek-ai/dsh-client-ui-sidebar-right":
+      optional: true
+  checksum: 10c0/d0d1e73a3d4ecf46ab6a29016b2d94efc17c952b0a8e98a15e2dfa900471f87b289bb91e4a02481c0b21c3c465131686c836a99592ec1ad47d86d6124abe5b8c
+  languageName: node
+  linkType: hard
+
+"dsh-builtin-browser@npm:1.0.1":
+  version: 1.0.1
+  resolution: "dsh-builtin-browser@npm:1.0.1"
+  dependencies:
+    katex: "npm:0.16.25"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.1.0
+    "@deepseek-ai/dsh-llm": ^0.2.2-rc.3
+    "@deepseek-ai/dsh-system-prompt": ^0.2.2-rc.3
+    "@deepseek-ai/dsh-tools": ^0.2.2-rc.3
+    "@deepseek-ai/schemastery": ^3.19.0
+  bin:
+    dsh-browser-install-electron: scripts/install-electron.mjs
+  checksum: 10c0/1fb155c7c053b97348839a83a24408069acc16aa9475313fea46803e75e798546267f4d84e89f739e705ecc5edcd07e429123c2f68e4e61fbc5c2b669098a001
+  languageName: node
+  linkType: hard
+
+"dsh-builtin-browser@npm:1.2.1":
+  version: 1.2.1
+  resolution: "dsh-builtin-browser@npm:1.2.1"
+  dependencies:
+    katex: "npm:0.16.25"
+  peerDependencies:
+    "@deepseek-ai/cordis": ">=0.2.2-rc.3 <0.3.0"
+    "@deepseek-ai/dsh-error": ">=0.2.2-rc.3 <0.3.0"
+    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.3 <0.3.0"
+    "@deepseek-ai/dsh-system-prompt": ">=0.2.2-rc.3 <0.3.0"
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.3 <0.3.0"
+    "@deepseek-ai/schemastery": ">=0.2.2-rc.3 <0.3.0"
+  bin:
+    dsh-browser-install-electron: scripts/install-electron.mjs
+  checksum: 10c0/b1dfe2e086db0cdff02f66bc4e4b655336abe8334701a81a406050e4b4da9535000560e70bd0eebf029cb0f23aaa87a924ca8c1359cc2fed7ef6ec71572b583a
+  languageName: node
+  linkType: hard
+
+"dsh-client-auto-continue@npm:0.22.0":
+  version: 0.22.0
+  resolution: "dsh-client-auto-continue@npm:0.22.0"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.0.1
+    "@deepseek-ai/dsh-settings": ^0.1.0-rc.7 || ^0.1.7-0 || ^0.2.0-rc.1
+    "@deepseek-ai/schemastery": ^3.18.1
+    react: ^18.2.0
+  peerDependenciesMeta:
+    "@deepseek-ai/dsh-settings":
+      optional: true
+  checksum: 10c0/d5c41909dbb12e4b7a2e1951ce4e084a940fb2d437a8238bec11e7c469d2e3f1555abf34b57d715c5a380768a164d07f89d94e54bc9b0dcf4e6287cdf4b4f095
+  languageName: node
+  linkType: hard
+
 "dsh-community-fabric@workspace:dsh-community-fabric":
   version: 0.0.0-use.local
   resolution: "dsh-community-fabric@workspace:dsh-community-fabric"
@@ -18898,6 +19279,91 @@ __metadata:
       optional: true
   languageName: unknown
   linkType: soft
+
+"dsh-context@npm:0.91.0":
+  version: 0.91.0
+  resolution: "dsh-context@npm:0.91.0"
+  dependencies:
+    zod: "npm:^4.6.6"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.0.4 || >=4.0.6-alpha.2 <5.0.0
+    "@deepseek-ai/dsh-client-ui-primitives": ">=0.2.0-rc.2 || >=0.2.1-rc.2 || >=0.2.2-rc.1 || >=0.2.3-alpha.4"
+    "@deepseek-ai/dsh-session": ">=0.2.0-rc.2 || >=0.2.1-rc.2 || >=0.2.2-rc.1 || >=0.2.3-alpha.4"
+    "@deepseek-ai/schemastery": ^3.18.2 || >=3.18.6-alpha.2 <4.0.0
+    react: ^18.3.1 || ^19.3.1
+    react-dom: ^18.3.1 || ^19.3.1
+  peerDependenciesMeta:
+    "@deepseek-ai/dsh-client-ui-primitives":
+      optional: true
+    react:
+      optional: true
+    react-dom:
+      optional: true
+  checksum: 10c0/2a98cfc5ac4ecc188ccb3b229921ee13a4790c1aeb672b16342af4fdb506b8e3d7cdeb6f808cb64f811cc794d60a5bb5b78ee01ee81e0e41c01f558aa5ee5df5
+  languageName: node
+  linkType: hard
+
+"dsh-continual-evolve@npm:0.19.4":
+  version: 0.19.4
+  resolution: "dsh-continual-evolve@npm:0.19.4"
+  peerDependencies:
+    "@deepseek-ai/schemastery": ^3.18.1
+  checksum: 10c0/737ba1671fbb4b5a4596d45a91e35fcb87e3f1bd6385181a1a729aaf013bb4f57f8aea8eadbab4ef0057b1e708111572591646adf80e8782fe8b26eea119df87
+  languageName: node
+  linkType: hard
+
+"dsh-cost-meter@npm:1.9.104":
+  version: 1.9.104
+  resolution: "dsh-cost-meter@npm:1.9.104"
+  dependencies:
+    acorn: "npm:8.15.0"
+  peerDependencies:
+    "@deepseek-ai/dsh-credentials": ">=0.2.0-rc.1 <0.3.0-0 || >=0.2.1-0 <0.3.0-0 || >=0.2.2-0 <0.3.0-0 || >=0.2.3-0 <0.3.0-0"
+    "@deepseek-ai/dsh-home-paths": ">=0.2.0-rc.1 <0.3.0-0 || >=0.2.1-0 <0.3.0-0 || >=0.2.2-0 <0.3.0-0 || >=0.2.3-0 <0.3.0-0"
+  bin:
+    dsh-cost-meter: lib/billing-storage-cli.js
+    dsh-cost-meter-repair-sessions: lib/repair-sessions-cli.js
+  conditions: (os=darwin | os=linux | os=win32)
+  languageName: node
+  linkType: hard
+
+"dsh-deep-ptc-mode@npm:2.8.1":
+  version: 2.8.1
+  resolution: "dsh-deep-ptc-mode@npm:2.8.1"
+  dependencies:
+    js-yaml: "npm:4.3.2"
+  peerDependencies:
+    "@deepseek-ai/dsh-base": ">=0.2.2-rc.1"
+    "@deepseek-ai/dsh-client-locale": ">=0.2.2-rc.1"
+    "@deepseek-ai/dsh-client-ui-commands": ">=0.2.2-rc.1"
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.2.2-rc.1"
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.2-rc.1"
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.2.2-rc.1"
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.1"
+    "@deepseek-ai/dsh-web-app": ">=0.2.2-rc.1"
+    "@deepseek-ai/schemastery": ^3.18.4
+  peerDependenciesMeta:
+    "@deepseek-ai/dsh-base":
+      optional: true
+    "@deepseek-ai/dsh-client-locale":
+      optional: true
+    "@deepseek-ai/dsh-client-ui-commands":
+      optional: true
+    "@deepseek-ai/dsh-client-ui-renderer":
+      optional: true
+    "@deepseek-ai/dsh-client-ui-settings":
+      optional: true
+    "@deepseek-ai/dsh-client-ui-slots":
+      optional: true
+    "@deepseek-ai/dsh-tools":
+      optional: true
+    "@deepseek-ai/dsh-web-app":
+      optional: true
+    "@deepseek-ai/schemastery":
+      optional: true
+  checksum: 10c0/2a20c8af63a8754c9571d24a7d767e80787d2f6cfc41e6b6226b9fa2f3b57d44fe5cf9cad9f43e86084415bce907a1cdaf2ac7c24e8428904079dd81d933e93d
+  languageName: node
+  linkType: hard
 
 "dsh-desktop-next@workspace:dsh-desktop-next":
   version: 0.0.0-use.local
@@ -19117,20 +19583,46 @@ __metadata:
     "@deepseek-ai/dsh-working-directory": "npm:0.2.3-alpha.4"
     "@deepseek-ai/dsh-workspace": "npm:0.2.3-alpha.4"
     "@deepseek-ai/schemastery": "npm:^3.20.0-alpha.3"
+    "@ebony-vinyl/dsh-our-free-model": "npm:3.0.1"
     "@fontsource-variable/inter": "npm:^5.3.0"
+    "@furongjun1999/dsh-memory": "npm:0.11.4"
+    "@goodandready/dsh-cron": "npm:0.3.55"
     "@img/sharp-wasm32": "npm:0.35.5"
+    "@linxin666/dsh-client-ui-git-graph": "npm:0.4.14"
+    "@linxin666/dsh-client-ui-skill-explorer": "npm:0.4.22"
+    "@linxin666/dsh-client-ui-task-board": "npm:0.4.22"
+    "@linxin666/dsh-remote-web-ui": "npm:0.4.22"
+    "@liustack/modlens": "npm:3.27.6"
     "@shikijs/langs": "npm:^4.3.1"
     "@tailwindcss/vite": "npm:^4"
+    "@tt-a1i/archify-dsh": "npm:1.2.0"
     "@types/node": "npm:^22.20.0"
     "@types/papaparse": "npm:^5.3.0"
     "@types/react": "npm:~19.3.2"
     "@types/react-dom": "npm:~19.3.0"
     "@vitejs/plugin-react": "npm:^6"
     anser: "npm:^2.3.5"
+    cc-safety-net: "npm:2.9.1"
     class-variance-authority: "npm:^0.7.1"
     clsx: "npm:^2.1.1"
     diff: "npm:^9.0.0"
+    dsh-api-dashboard: "npm:1.7.2"
+    dsh-better-sidebar: "npm:0.34.0-alpha.3"
+    dsh-builtin-browser: "npm:1.2.1"
+    dsh-client-auto-continue: "npm:0.22.0"
     dsh-community-market: "npm:0.1.0-dev.0"
+    dsh-context: "npm:0.91.0"
+    dsh-continual-evolve: "npm:0.19.4"
+    dsh-cost-meter: "npm:1.9.104"
+    dsh-deep-ptc-mode: "npm:2.8.1"
+    dsh-image-gen: "npm:0.12.6"
+    dsh-market-gist-autosync: "npm:0.2.1"
+    dsh-mcp-connector: "npm:0.2.125"
+    dsh-plugin-dock: "npm:0.1.2"
+    dsh-session-manager: "npm:0.7.13"
+    dsh-tiddlywiki: "npm:0.36.1"
+    dsh-video-lens: "npm:0.3.2"
+    dsh-web-search-free: "npm:1.11.1"
     dshmarket: "npm:1.86.1"
     electron: "npm:44.11.5"
     electron-builder: "npm:26.15.7"
@@ -19179,6 +19671,71 @@ __metadata:
       optional: true
   languageName: unknown
   linkType: soft
+
+"dsh-image-gen@npm:0.12.6":
+  version: 0.12.6
+  resolution: "dsh-image-gen@npm:0.12.6"
+  dependencies:
+    undici: "npm:8.13.1"
+  peerDependencies:
+    "@deepseek-ai/cordis": ">=4.0.0 <5"
+    "@deepseek-ai/schemastery": ">=3.18.4 <4"
+    react: ">=18.2.0 <20"
+    react-dom: ">=18.2.0 <20"
+  peerDependenciesMeta:
+    "@deepseek-ai/cordis":
+      optional: true
+    "@deepseek-ai/schemastery":
+      optional: true
+    react:
+      optional: true
+    react-dom:
+      optional: true
+  checksum: 10c0/fc89d453d18f4edbd161308406d569813e718edc0baadb33992d1153fc3f6462f49b87ff5fd0076f65ea3c6beafb36e336e4eeaef62c79ed63f711ebaeab95a1
+  languageName: node
+  linkType: hard
+
+"dsh-market-gist-autosync@npm:0.2.1":
+  version: 0.2.1
+  resolution: "dsh-market-gist-autosync@npm:0.2.1"
+  peerDependencies:
+    "@deepseek-ai/cordis": ">=4.0.1 <5.0.0"
+    "@deepseek-ai/dsh-host-webserver": ^0.2.1-rc.1
+    "@deepseek-ai/dsh-settings": ^0.2.1-rc.1
+    "@deepseek-ai/dsh-storage-domain": ^0.2.1-rc.1
+    "@deepseek-ai/schemastery": ">=3.18.1 <4.0.0"
+    zod: ^4.4.3
+  peerDependenciesMeta:
+    "@deepseek-ai/dsh-settings":
+      optional: true
+  checksum: 10c0/863ca9c43aa3721e0b42b5a15d678641b5dbc4635dc1481acdaa9907582cf6ced008d646c65c03860508970baf1364beecc99769ba9c25b84f95edafcfa2eb6e
+  languageName: node
+  linkType: hard
+
+"dsh-mcp-connector@npm:0.2.125":
+  version: 0.2.125
+  resolution: "dsh-mcp-connector@npm:0.2.125"
+  dependencies:
+    cross-spawn: "npm:^7.0.6"
+    undici: "npm:^6.29.1"
+    zod: "npm:^4.6.6"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.0.1
+    "@deepseek-ai/dsh-client-ui-conversation": "*"
+    "@deepseek-ai/dsh-client-ui-layout": "*"
+    "@deepseek-ai/dsh-mcp-client": ^0.1.1-rc.2 || >=0.2.0-rc.1 <0.3.0-0
+    "@deepseek-ai/dsh-storage-domain": "*"
+    "@deepseek-ai/schemastery": ^3.18.1
+    react: ^18.2.0
+    react-dom: ^18.2.0
+  bin:
+    dsh-gildata-mcp-bridge: scripts/gildata-bridge.mjs
+    dsh-mcp-cli-bridge: scripts/cli-bridge.mjs
+    dsh-mcp-connector-probe: scripts/probe-connector.mjs
+    dsh-zerone-mcp-bridge: scripts/zerone-bridge.mjs
+  checksum: 10c0/a987a8940925b721ca3c00b41d8ec28d4925c9188641851bb5de7ea447018423df7944acad447487b300e8d9e4e8edae627e73b1563178d504e90ff1fb0b5112
+  languageName: node
+  linkType: hard
 
 "dsh-plugin-desktop-beta@workspace:dsh-plugin-desktop-beta":
   version: 0.0.0-use.local
@@ -19398,20 +19955,46 @@ __metadata:
     "@deepseek-ai/dsh-working-directory": "npm:0.2.3-alpha.4"
     "@deepseek-ai/dsh-workspace": "npm:0.2.3-alpha.4"
     "@deepseek-ai/schemastery": "npm:^3.20.0-alpha.3"
+    "@ebony-vinyl/dsh-our-free-model": "npm:3.0.1"
     "@fontsource-variable/inter": "npm:^5.3.0"
+    "@furongjun1999/dsh-memory": "npm:0.11.4"
+    "@goodandready/dsh-cron": "npm:0.3.55"
     "@img/sharp-wasm32": "npm:0.35.5"
+    "@linxin666/dsh-client-ui-git-graph": "npm:0.4.14"
+    "@linxin666/dsh-client-ui-skill-explorer": "npm:0.4.22"
+    "@linxin666/dsh-client-ui-task-board": "npm:0.4.22"
+    "@linxin666/dsh-remote-web-ui": "npm:0.4.22"
+    "@liustack/modlens": "npm:3.27.6"
     "@shikijs/langs": "npm:^4.3.1"
     "@tailwindcss/vite": "npm:^4"
+    "@tt-a1i/archify-dsh": "npm:1.2.0"
     "@types/node": "npm:^22.20.0"
     "@types/papaparse": "npm:^5.3.0"
     "@types/react": "npm:~19.3.2"
     "@types/react-dom": "npm:~19.3.0"
     "@vitejs/plugin-react": "npm:^6"
     anser: "npm:^2.3.5"
+    cc-safety-net: "npm:2.9.1"
     class-variance-authority: "npm:^0.7.1"
     clsx: "npm:^2.1.1"
     diff: "npm:^9.0.0"
+    dsh-api-dashboard: "npm:1.7.2"
+    dsh-better-sidebar: "npm:0.34.0-alpha.3"
+    dsh-builtin-browser: "npm:1.2.1"
+    dsh-client-auto-continue: "npm:0.22.0"
     dsh-community-market: "npm:0.1.0-dev.0"
+    dsh-context: "npm:0.91.0"
+    dsh-continual-evolve: "npm:0.19.4"
+    dsh-cost-meter: "npm:1.9.104"
+    dsh-deep-ptc-mode: "npm:2.8.1"
+    dsh-image-gen: "npm:0.12.6"
+    dsh-market-gist-autosync: "npm:0.2.1"
+    dsh-mcp-connector: "npm:0.2.125"
+    dsh-plugin-dock: "npm:0.1.2"
+    dsh-session-manager: "npm:0.7.13"
+    dsh-tiddlywiki: "npm:0.36.1"
+    dsh-video-lens: "npm:0.3.2"
+    dsh-web-search-free: "npm:1.11.1"
     dshmarket: "npm:1.86.1"
     electron: "npm:44.11.5"
     electron-builder: "npm:26.15.7"
@@ -19644,10 +20227,19 @@ __metadata:
     "@deepseek-ai/dsh-working-directory": "npm:0.2.1-rc.3"
     "@deepseek-ai/dsh-workspace": "npm:0.2.1-rc.3"
     "@deepseek-ai/schemastery": "npm:^3.18.5"
+    "@ebony-vinyl/dsh-our-free-model": "npm:3.0.1"
     "@electron/asar": "npm:3.4.1"
     "@electron/fuses": "npm:1.8.0"
     "@fontsource-variable/inter": "npm:^5.3.0"
+    "@furongjun1999/dsh-memory": "npm:0.11.4"
+    "@goodandready/dsh-cron": "npm:0.3.55"
+    "@linxin666/dsh-client-ui-git-graph": "npm:0.4.14"
+    "@linxin666/dsh-client-ui-skill-explorer": "npm:0.4.14"
+    "@linxin666/dsh-client-ui-task-board": "npm:0.4.14"
+    "@linxin666/dsh-remote-web-ui": "npm:0.4.14"
+    "@liustack/modlens": "npm:3.27.6"
     "@tailwindcss/vite": "npm:^4"
+    "@tt-a1i/archify-dsh": "npm:1.2.0"
     "@types/js-yaml": "npm:^4.0.9"
     "@types/mdast": "npm:^4.0.4"
     "@types/node": "npm:^22.20.0"
@@ -19658,9 +20250,23 @@ __metadata:
     "@vitejs/plugin-react": "npm:^6"
     adm-zip: "npm:^0.6.0"
     builder-util: "npm:26.15.3"
+    cc-safety-net: "npm:2.9.1"
     class-variance-authority: "npm:^0.7.1"
     clsx: "npm:^2.1.1"
+    dsh-api-dashboard: "npm:1.7.2"
+    dsh-builtin-browser: "npm:1.0.1"
+    dsh-client-auto-continue: "npm:0.22.0"
     dsh-community-market: "npm:0.1.0-dev.0"
+    dsh-context: "npm:0.91.0"
+    dsh-continual-evolve: "npm:0.19.4"
+    dsh-cost-meter: "npm:1.9.104"
+    dsh-image-gen: "npm:0.12.6"
+    dsh-market-gist-autosync: "npm:0.2.1"
+    dsh-mcp-connector: "npm:0.2.125"
+    dsh-session-manager: "npm:0.7.13"
+    dsh-tiddlywiki: "npm:0.36.1"
+    dsh-video-lens: "npm:0.3.2"
+    dsh-web-search-free: "npm:1.10.0"
     dshmarket: "npm:1.86.1"
     electron: "npm:44.7.0"
     electron-builder: "npm:26.15.7"
@@ -19698,6 +20304,75 @@ __metadata:
     dsh-plugin-desktop: lib/bin.js
   languageName: unknown
   linkType: soft
+
+"dsh-plugin-dock@npm:0.1.2":
+  version: 0.1.2
+  resolution: "dsh-plugin-dock@npm:0.1.2"
+  peerDependencies:
+    "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.3.0"
+  checksum: 10c0/7b386d6d30abcf13dbbdf2fab88b0b5b10c8f102a1f495bdd68b1adf33fe00f6ae8d3a2d46114b0b186dcc091423d6be1d411cd456c11f0af63d14a9c5d6d0af
+  languageName: node
+  linkType: hard
+
+"dsh-session-manager@npm:0.7.13":
+  version: 0.7.13
+  resolution: "dsh-session-manager@npm:0.7.13"
+  peerDependencies:
+    "@deepseek-ai/cordis": ">=4.0.0-rc <5"
+  checksum: 10c0/69a09378645e731286ac5f6af5155749c7d19fbc10a03d2a5cd15e0acf8c4e0ffdf069f9902d39a1bf14af87a77aa9639aa08699076d70370743c6e88aafe489
+  languageName: node
+  linkType: hard
+
+"dsh-tiddlywiki@npm:0.36.1":
+  version: 0.36.1
+  resolution: "dsh-tiddlywiki@npm:0.36.1"
+  dependencies:
+    tiddlywiki: "npm:^5.4.1"
+  checksum: 10c0/5e2dea4c9e3186675bf202693859a995d7469fd9caef4e9a7b0b4411916408afee2ceaeae7cce765016efa50210c621f6c261b919fcf429226d320c25bbde1e8
+  languageName: node
+  linkType: hard
+
+"dsh-video-lens@npm:0.3.2":
+  version: 0.3.2
+  resolution: "dsh-video-lens@npm:0.3.2"
+  dependencies:
+    "@deepseek-ai/schemastery": "npm:^3.18.1"
+  peerDependencies:
+    "@deepseek-ai/dsh-tools": ">=0.1.0-rc.7"
+  peerDependenciesMeta:
+    "@deepseek-ai/dsh-tools":
+      optional: true
+  checksum: 10c0/529aac23219aeb7e262830370ea1f7eab5d6c838bfa396e0cdbc1b57b609b936047d3d40ecb77cc82125e7071a5681e61b9884862b77e536401a1c7bd2c3a51d
+  languageName: node
+  linkType: hard
+
+"dsh-web-search-free@npm:1.10.0":
+  version: 1.10.0
+  resolution: "dsh-web-search-free@npm:1.10.0"
+  dependencies:
+    "@deepseek-ai/schemastery": "npm:^3.18.3"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.0.1
+  peerDependenciesMeta:
+    "@deepseek-ai/cordis":
+      optional: true
+  checksum: 10c0/0e5f3ca0a0b05dc8403f6641f95c6e082cd8f618fb4d5ef206aec2bbfe51019e7ef2e14f8d9a8f2a11a70f30920896120ff33a172bbc5b39a457151ad3b538f6
+  languageName: node
+  linkType: hard
+
+"dsh-web-search-free@npm:1.11.1":
+  version: 1.11.1
+  resolution: "dsh-web-search-free@npm:1.11.1"
+  dependencies:
+    "@deepseek-ai/schemastery": "npm:^3.18.3"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.0.1
+  peerDependenciesMeta:
+    "@deepseek-ai/cordis":
+      optional: true
+  checksum: 10c0/3e991a9b6e6951b791da29057b40ec52a13fa15214ae6223b6e93eea321c88b6c4c9bd384feb0cbf86732671ef049744f3991bb861dce161ed432c2fd5136fa4
+  languageName: node
+  linkType: hard
 
 "dshmarket@npm:1.86.1":
   version: 1.86.1
@@ -21458,6 +22133,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"js-yaml@npm:4.3.2, js-yaml@npm:^4.3.2":
+  version: 4.3.2
+  resolution: "js-yaml@npm:4.3.2"
+  dependencies:
+    argparse: "npm:^2.0.1"
+  bin:
+    js-yaml: bin/js-yaml.js
+  checksum: 10c0/dedd34c2e8fef1d504687f1bc94ed0ee1311a1f78770fa2800352c6d59c635ccf555009d74e9afe529ae62199da2b1ccef30e53dc84dcd8d2d8187c22574bc97
+  languageName: node
+  linkType: hard
+
 "js-yaml@npm:^4.1.0":
   version: 4.3.1
   resolution: "js-yaml@npm:4.3.1"
@@ -21466,17 +22152,6 @@ __metadata:
   bin:
     js-yaml: bin/js-yaml.js
   checksum: 10c0/13c500ca322e0c3f8c81686e6ecda96d2ea37b45247a420c17c7db36932d6965cc27391abc2d1a104501600e7f0d947a5f8b7be6db619c4fefa87901b3512807
-  languageName: node
-  linkType: hard
-
-"js-yaml@npm:^4.3.2":
-  version: 4.3.2
-  resolution: "js-yaml@npm:4.3.2"
-  dependencies:
-    argparse: "npm:^2.0.1"
-  bin:
-    js-yaml: bin/js-yaml.js
-  checksum: 10c0/dedd34c2e8fef1d504687f1bc94ed0ee1311a1f78770fa2800352c6d59c635ccf555009d74e9afe529ae62199da2b1ccef30e53dc84dcd8d2d8187c22574bc97
   languageName: node
   linkType: hard
 
@@ -21662,6 +22337,17 @@ __metadata:
     jwa: "npm:^2.0.1"
     safe-buffer: "npm:^5.0.1"
   checksum: 10c0/6be1ed93023aef570ccc5ea8d162b065840f3ef12f0d1bb3114cade844de7a357d5dc558201d9a65101e70885a6fa56b17462f520e6b0d426195510618a154d0
+  languageName: node
+  linkType: hard
+
+"katex@npm:0.16.25":
+  version: 0.16.25
+  resolution: "katex@npm:0.16.25"
+  dependencies:
+    commander: "npm:^8.3.0"
+  bin:
+    katex: cli.js
+  checksum: 10c0/5bb4b1cd914b76d5efb01ee054c1a221ac723be1e38fb260264c6e253036943d301c1741cbf64f840689c6b3942bce21a6da6637de846a428e4c661dc8ee46ab
   languageName: node
   linkType: hard
 
@@ -22202,6 +22888,15 @@ __metadata:
   bin:
     marked: bin/marked.js
   checksum: 10c0/6c2a2bea05974f08f869d591a8eb6aa7fe68e56edbfe74c2d15eea3b85d45aabfea9dada6914d6f4a7917d612059b64eb8b9e5fd190c74ad8ab79c1f48a249b3
+  languageName: node
+  linkType: hard
+
+"marked@npm:^18.0.14":
+  version: 18.4.1
+  resolution: "marked@npm:18.4.1"
+  bin:
+    marked: bin/marked.js
+  checksum: 10c0/83952c7edf1c3673e314cecdada4f63953053afcc50fee1f55cddb1afabb03f73b8d4b5ae61dbbc19c40fd80023abdb78d6a22a1565fc87432356c0928d19c1a
   languageName: node
   linkType: hard
 
@@ -24673,6 +25368,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"qrcode.react@npm:^4.2.0":
+  version: 4.2.0
+  resolution: "qrcode.react@npm:4.2.0"
+  peerDependencies:
+    react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+  checksum: 10c0/68c691d130e5fda2f57cee505ed7aea840e7d02033100687b764601f9595e1116e34c13876628a93e1a5c2b85e4efc27d30b2fda72e2050c02f3e1c4e998d248
+  languageName: node
+  linkType: hard
+
 "qrcode@npm:1.5.4":
   version: 1.5.4
   resolution: "qrcode@npm:1.5.4"
@@ -26009,6 +26713,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"tiddlywiki@npm:^5.4.1":
+  version: 5.4.1
+  resolution: "tiddlywiki@npm:5.4.1"
+  bin:
+    tiddlywiki: tiddlywiki.js
+  checksum: 10c0/75450bef9e5f4b9af49c2f8a168c8354a10457d997df5e35601c777999bfbd69d635dc94d35abd8aa88d926ca900db75ff095ce4ee4ef6118839fbe6465afe14
+  languageName: node
+  linkType: hard
+
 "tiny-async-pool@npm:1.3.0":
   version: 1.3.0
   resolution: "tiny-async-pool@npm:1.3.0"
@@ -26392,6 +27105,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"undici@npm:8.13.1":
+  version: 8.13.1
+  resolution: "undici@npm:8.13.1"
+  checksum: 10c0/ee202b4da4f4a663e723696c6d6f6f27f3424aaddd652ceccf1062beaddce171809445cbdbedc50dcd53f0119a1fe8ce20f7c5d320039e71915418dfc98b58a0
+  languageName: node
+  linkType: hard
+
 "undici@npm:^6.25.0":
   version: 6.28.0
   resolution: "undici@npm:6.28.0"
@@ -26399,10 +27119,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"undici@npm:^6.29.1":
+  version: 6.29.2
+  resolution: "undici@npm:6.29.2"
+  checksum: 10c0/40b4a86b81214203447e51cba89a6185ff2fb9fe5b75cf0b00b2a4121e9016f90497e432508d63dd0aa1bf3d703572c5939a212bb27b06dbae6c8cd46094bc13
+  languageName: node
+  linkType: hard
+
 "undici@npm:^7.11.0, undici@npm:^7.24.4, undici@npm:^7.25.0, undici@npm:^7.27.2, undici@npm:^7.30.2":
   version: 7.30.2
   resolution: "undici@npm:7.30.2"
   checksum: 10c0/806e17f14fb49d2b63be314cf2be68efbe105469118b366d19a3cb6fd6686089220c74c1e8e947e6b337a16ff434c10c3860f3e637db314381c4ce8c071c3daf
+  languageName: node
+  linkType: hard
+
+"undici@npm:^8.10.0":
+  version: 8.14.1
+  resolution: "undici@npm:8.14.1"
+  checksum: 10c0/ce604ad22d8387b49a97d4e264f7ced1ec8468129baed6da7a9787ee5c90738726d6f14cfc70b983e23c4911df9c6b2f5b4a321ee85520598c0f755e01692d76
   languageName: node
   linkType: hard
 
@@ -27025,7 +27759,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yaml@npm:^2.8.1":
+"yaml@npm:^2.8.1, yaml@npm:^2.8.2, yaml@npm:^2.9.1":
   version: 2.9.1
   resolution: "yaml@npm:2.9.1"
   bin:
@@ -27155,7 +27889,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:^4, zod@npm:^4.1.0":
+"zod@npm:^4, zod@npm:^4.1.0, zod@npm:^4.6.6":
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10c0/4ce2eb14034317b7254e347ca37b5ad591cf8333147030cf05b9b5d31692d45073f7f2747aa50cf8c6b29012194d2b22978cecc89969cf34a0d18e89d0ee7d7b
