@@ -18998,35 +18998,35 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dsh-better-sidebar@npm:0.34.0-alpha.3":
-  version: 0.34.0-alpha.3
-  resolution: "dsh-better-sidebar@npm:0.34.0-alpha.3"
+"dsh-better-sidebar@npm:0.34.0-alpha.4":
+  version: 0.34.0-alpha.4
+  resolution: "dsh-better-sidebar@npm:0.34.0-alpha.4"
   dependencies:
     ws: "npm:^8.18.0"
     yaml: "npm:^2.9.1"
   peerDependencies:
-    "@deepseek-ai/cordis": ^4.2.0-alpha.2
-    "@deepseek-ai/dsh-agent": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-client-locale": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-client-ui-conversation": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-client-ui-input-trigger": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-client-ui-primitives": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-client-ui-settings": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-client-ui-sidebar-right": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-client-ui-slots": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-host-webserver": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-llm": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-session": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-settings": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-subagent": ^0.2.3-alpha.3
-    "@deepseek-ai/dsh-tools": ^0.2.3-alpha.3
-    "@deepseek-ai/schemastery": ">=3.20.0-alpha.2 <4"
+    "@deepseek-ai/cordis": ^4.2.0-alpha.3
+    "@deepseek-ai/dsh-agent": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-client-locale": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-client-ui-conversation": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-client-ui-input-trigger": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-client-ui-primitives": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-client-ui-settings": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-client-ui-sidebar-right": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-client-ui-slots": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-host-webserver": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-llm": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-session": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-settings": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-subagent": ^0.2.3-alpha.4
+    "@deepseek-ai/dsh-tools": ^0.2.3-alpha.4
+    "@deepseek-ai/schemastery": ">=3.20.0-alpha.3 <4"
     react: ^18.2.0
     react-dom: ^18.2.0
   peerDependenciesMeta:
     "@deepseek-ai/dsh-client-ui-sidebar-right":
       optional: true
-  checksum: 10c0/d0d1e73a3d4ecf46ab6a29016b2d94efc17c952b0a8e98a15e2dfa900471f87b289bb91e4a02481c0b21c3c465131686c836a99592ec1ad47d86d6124abe5b8c
+  checksum: 10c0/540f01b9c31de84982e18cba51fadd506d2d776c4904e26b44f4da9fb30fe6808a0f94984e73c440a8668773ce20e68385a7c274137057f706992598eab9b053
   languageName: node
   linkType: hard
 
@@ -19327,9 +19327,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dsh-deep-ptc-mode@npm:2.8.1":
-  version: 2.8.1
-  resolution: "dsh-deep-ptc-mode@npm:2.8.1"
+"dsh-deep-ptc-mode@npm:2.8.9":
+  version: 2.8.9
+  resolution: "dsh-deep-ptc-mode@npm:2.8.9"
   dependencies:
     js-yaml: "npm:4.3.2"
   peerDependencies:
@@ -19361,7 +19361,7 @@ __metadata:
       optional: true
     "@deepseek-ai/schemastery":
       optional: true
-  checksum: 10c0/2a20c8af63a8754c9571d24a7d767e80787d2f6cfc41e6b6226b9fa2f3b57d44fe5cf9cad9f43e86084415bce907a1cdaf2ac7c24e8428904079dd81d933e93d
+  checksum: 10c0/cac96bbf2ed5044d84773ba1af79ed4f489d3c188adadf22598cf60c588255d0515379e7298fa59b3dbf54c4c5d6fa6cd4ba64dfa6a4c6dce230c1012e91ae0c
   languageName: node
   linkType: hard
 
@@ -19607,14 +19607,14 @@ __metadata:
     clsx: "npm:^2.1.1"
     diff: "npm:^9.0.0"
     dsh-api-dashboard: "npm:1.7.2"
-    dsh-better-sidebar: "npm:0.34.0-alpha.3"
+    dsh-better-sidebar: "npm:0.34.0-alpha.4"
     dsh-builtin-browser: "npm:1.2.1"
     dsh-client-auto-continue: "npm:0.22.0"
     dsh-community-market: "npm:0.1.0-dev.0"
     dsh-context: "npm:0.91.0"
     dsh-continual-evolve: "npm:0.19.4"
     dsh-cost-meter: "npm:1.9.104"
-    dsh-deep-ptc-mode: "npm:2.8.1"
+    dsh-deep-ptc-mode: "npm:2.8.9"
     dsh-image-gen: "npm:0.12.6"
     dsh-market-gist-autosync: "npm:0.2.1"
     dsh-mcp-connector: "npm:0.2.125"
@@ -19979,14 +19979,14 @@ __metadata:
     clsx: "npm:^2.1.1"
     diff: "npm:^9.0.0"
     dsh-api-dashboard: "npm:1.7.2"
-    dsh-better-sidebar: "npm:0.34.0-alpha.3"
+    dsh-better-sidebar: "npm:0.34.0-alpha.4"
     dsh-builtin-browser: "npm:1.2.1"
     dsh-client-auto-continue: "npm:0.22.0"
     dsh-community-market: "npm:0.1.0-dev.0"
     dsh-context: "npm:0.91.0"
     dsh-continual-evolve: "npm:0.19.4"
     dsh-cost-meter: "npm:1.9.104"
-    dsh-deep-ptc-mode: "npm:2.8.1"
+    dsh-deep-ptc-mode: "npm:2.8.9"
     dsh-image-gen: "npm:0.12.6"
     dsh-market-gist-autosync: "npm:0.2.1"
     dsh-mcp-connector: "npm:0.2.125"
