@@ -1,0 +1,145 @@
+:root {
+  color-scheme: light dark;
+  --dsh-frame-rail: #eef0f3;
+  --dsh-frame-edge: #eef0f3;
+  --dsh-frame-line: rgba(15, 17, 21, 0.12);
+  --dsh-frame-ink: #1b1d22;
+  --dsh-frame-muted: #6a707a;
+  --dsh-frame-hover: rgba(15, 17, 21, 0.08);
+  --dsh-frame-accent: #2f6fed;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --dsh-frame-rail: #1a1b1f;
+    --dsh-frame-edge: #1a1b1f;
+    --dsh-frame-line: rgba(255, 255, 255, 0.12);
+    --dsh-frame-ink: #eef0f3;
+    --dsh-frame-muted: #9aa1ac;
+    --dsh-frame-hover: rgba(255, 255, 255, 0.09);
+  }
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--dsh-frame-edge);
+}
+
+body {
+  color: var(--dsh-frame-ink);
+  font: 12px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+  user-select: none;
+}
+
+.dshFrame {
+  width: 100%;
+  height: 100%;
+  background: var(--dsh-frame-edge);
+}
+
+.dshFrameRail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 8px;
+  background: var(--dsh-frame-rail);
+  border-right: 1px solid var(--dsh-frame-line);
+  box-sizing: border-box;
+  -webkit-app-region: drag;
+}
+
+.dshFrame[data-platform='darwin'] .dshFrameRail {
+  padding-top: 46px;
+}
+
+.dshFrameBrand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--dsh-frame-ink);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.dshFrameActions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.dshFrameButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsh-frame-muted);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.dshFrameButton:hover {
+  background: var(--dsh-frame-hover);
+  color: var(--dsh-frame-ink);
+}
+
+.dshFrameButton:focus-visible {
+  outline: 2px solid var(--dsh-frame-accent);
+  outline-offset: -2px;
+}
+
+.dshFrameButton:active {
+  transform: translateY(1px);
+}
+
+.dshFrameButton svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dshFrameFooter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: auto;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--dsh-frame-line);
+  color: var(--dsh-frame-muted);
+  font-size: 9px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  -webkit-app-region: no-drag;
+}
+
+.dshFrameDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dsh-frame-accent);
+}

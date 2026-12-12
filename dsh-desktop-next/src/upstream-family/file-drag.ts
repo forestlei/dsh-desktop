@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Native copy drags authorized only for the product main frame and the active Host, ported from upstream Desktop's
  * `file-drag.ts`. The Host bundle imports src/upstream-family.ts, which re-exports this module, so Electron arrives as an
  * argument.
@@ -9,6 +9,8 @@ import { stat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { resolveDragFileName, type DesktopFileSource, type FileDragHandle } from '@deepseek-ai/dsh-util-file-drag'
 import type { BrowserWindow, IpcMainInvokeEvent, NativeImage } from 'electron'
+
+type DragWindow = Pick<BrowserWindow, 'webContents'>
 import { DragFiles } from './file-drag-files.ts'
 import { FILE_DRAG_IPC } from './file-drag-ipc.ts'
 import type { LocalDragResource } from './file-drag-resource.ts'
@@ -74,7 +76,7 @@ async function cancellable<T>(operation: Promise<T>, signal: AbortSignal): Promi
  */
 export function installDesktopFileDrag(
   { app, ipcMain }: FileDragElectron,
-  owner: (event: IpcMainInvokeEvent) => BrowserWindow,
+  owner: (event: IpcMainInvokeEvent) => DragWindow,
   resolveResource: (address: string, signal: AbortSignal) => Promise<LocalDragResource | null>,
 ): () => Promise<void> {
   let disposed = false
@@ -83,7 +85,7 @@ export function installDesktopFileDrag(
   const pending = new Set<Promise<FileDragHandle | undefined>>()
   const icons = new Map<string, NativeImage>()
   const borrowed = new Map<string, { resource: LocalDragResource; version: Stats }>()
-  const authorize = (event: IpcMainInvokeEvent): BrowserWindow => {
+  const authorize = (event: IpcMainInvokeEvent): DragWindow => {
     if (disposed) throw new Error('File transfer closed')
     return owner(event)
   }

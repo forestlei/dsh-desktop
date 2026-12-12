@@ -1,10 +1,12 @@
-/** Product-window preference IPC and native menu interception during physical-key dispatch/recording. */
+﻿/** Product-window preference IPC and native menu interception during physical-key dispatch/recording. */
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent, type Input, type MenuItemConstructorOptions, type WebContents } from 'electron'
 import { bindingKey, effectiveShortcuts, presentBinding, parseShortcutDefinitions, parseShortcutEdit } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import type { NormalizedBinding, ShortcutConfigSnapshot, ShortcutDefinition, ShortcutPlatform, ShortcutRevision } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import type { DesktopBrowserLeaseId } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import { desktopKeybindings } from './keybindings.ts'
 import { IPC as DESKTOP_IPC, APP_URL } from './ipc.ts'
+
+export type ProductWindow = Pick<BrowserWindow, 'isFocused' | 'isEnabled' | 'isDestroyed' | 'close' | 'on' | 'off'> & { readonly webContents: WebContents }
 
 /**
  * Install application-owned configuration handlers and attach each product window's input lifecycle.
@@ -16,8 +18,8 @@ import { IPC as DESKTOP_IPC, APP_URL } from './ipc.ts'
  * @returns menu construction, editor key delivery, window attachment, and teardown operations.
  */
 export function installDesktopShortcuts(
-  getWindow: () => BrowserWindow | undefined, userData: string, platform: ShortcutPlatform, updateMenu: () => void,
-  overlayInput: (window: BrowserWindow) => { readonly revision: number; readonly blocked: boolean },
+  getWindow: () => ProductWindow | undefined, userData: string, platform: ShortcutPlatform, updateMenu: () => void,
+  overlayInput: (window: ProductWindow) => { readonly revision: number; readonly blocked: boolean },
 ): {
   fileMenu(labels: { fileMenu: string; closePage: string }): MenuItemConstructorOptions
   /**
@@ -26,7 +28,7 @@ export function installDesktopShortcuts(
    * @param modifiers - edit modifiers.
    */
   sendEditingKey(keyCode: string, modifiers: Array<'control'>): void
-  attach(window: BrowserWindow): void
+  attach(window: ProductWindow): void
   /**
    * Intercept an approved browser guest's keys until its lease ends.
    * @param window - owning product window.
@@ -34,17 +36,17 @@ export function installDesktopShortcuts(
    * @param name - main-issued lease used as the webview element name.
    * @returns idempotent listener disposer.
    */
-  attachGuest(window: BrowserWindow, guest: WebContents, name: DesktopBrowserLeaseId): () => void
+  attachGuest(window: ProductWindow, guest: WebContents, name: DesktopBrowserLeaseId): () => void
   dispose(): void
 } {
   let definitions: readonly ShortcutDefinition[] = []
   let recording = false
   let revision: ShortcutRevision | undefined
   let closeBinding: NormalizedBinding | null = null
-  let editingInput: BrowserWindow['webContents'] | undefined
+  let editingInput: WebContents | undefined
   const scopedDesktop = platform === 'windows' || platform === 'macos'
   const disposers = new Set<() => void>()
-  const guestInputs = new Map<WebContents, { window: BrowserWindow; reset(): void }>()
+  const guestInputs = new Map<WebContents, { window: ProductWindow; reset(): void }>()
   const closeAccelerator = (): string | undefined => presentBinding(closeBinding, platform).aria
     ?.replace('Meta+', 'Command+').replace(/Arrow(Up|Down|Left|Right)$/u, '$1')
   const sendMenuClose = (): void => {
@@ -70,7 +72,7 @@ export function installDesktopShortcuts(
     }
   }
   const persistence = desktopKeybindings(userData, platform, publish)
-  const assertSender = (event: IpcMainInvokeEvent): BrowserWindow => {
+  const assertSender = (event: IpcMainInvokeEvent): ProductWindow => {
     const window = getWindow()
     if (window === undefined || window.isDestroyed() || event.sender !== window.webContents
       || event.senderFrame !== window.webContents.mainFrame) throw new Error('desktop shortcuts: rejected sender')
@@ -100,7 +102,7 @@ export function installDesktopShortcuts(
       || overlayInput(window).blocked) return
     window.close()
   })
-  function attachInput(window: BrowserWindow, contents: WebContents, guestName?: DesktopBrowserLeaseId): () => void {
+  function attachInput(window: ProductWindow, contents: WebContents, guestName?: DesktopBrowserLeaseId): () => void {
     let deadKey = false
     const held = new Set<string>()
     const consumed = new Map<string, 'press' | 'repeat'>()

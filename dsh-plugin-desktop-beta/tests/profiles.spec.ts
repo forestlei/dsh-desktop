@@ -95,16 +95,20 @@ it('reconciles the shipped preinstalled selection into an existing Beta Profile 
   const file = join(manager.ensure('desktop'), 'package.json')
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   manifest.dsh.profile.bundles = manifest.dsh.profile.bundles.filter((name: string) => name !== '@ebony-vinyl/dsh-our-free-model')
-  manifest.dsh.profile.bundles.push('@anysearch/anysearch-dsh', '@changfenhuang/dsh-genui', 'billion-context')
+  manifest.dsh.profile.bundles.push('@anysearch/anysearch-dsh', '@changfenhuang/dsh-genui', 'billion-context', 'dsh-panel-pins', 'dsh-sidebar-organizer')
   delete manifest.dsh.desktopPreinstalledPlugins
   writeFileSync(file, JSON.stringify(manifest))
   manager.ensure('desktop')
   const migrated = JSON.parse(readFileSync(file, 'utf8'))
   expect(migrated.dsh.profile.bundles).toContain('@ebony-vinyl/dsh-our-free-model')
+  expect(migrated.dsh.profile.bundles).toContain('dsh-deep-ptc-mode')
+  expect(migrated.dsh.profile.bundles).toContain('dsh-plugin-dock')
+  expect(migrated.dsh.profile.bundles).not.toContain('dsh-panel-pins')
+  expect(migrated.dsh.profile.bundles).not.toContain('dsh-sidebar-organizer')
   for (const retired of ['@anysearch/anysearch-dsh', '@changfenhuang/dsh-genui', 'billion-context']) {
     expect(migrated.dsh.profile.bundles).not.toContain(retired)
   }
-  expect(migrated.dsh.desktopPreinstalledPlugins).toBe(1)
+  expect(migrated.dsh.desktopPreinstalledPlugins).toBe(5)
   migrated.dsh.profile.bundles = migrated.dsh.profile.bundles.filter((name: string) => name !== '@ebony-vinyl/dsh-our-free-model')
   writeFileSync(file, JSON.stringify(migrated))
   manager.ensure('desktop')

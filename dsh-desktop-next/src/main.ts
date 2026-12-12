@@ -1,5 +1,5 @@
 /** Official Desktop transport with a Host-independent native shell. */
-import { installDesktopShortcuts } from './keyboard.ts'
+import { installDesktopShortcuts, type ProductWindow } from './keyboard.ts'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, rmSync } from 'node:fs'
@@ -7,14 +7,16 @@ import { access, unlink, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { freemem, totalmem } from 'node:os'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
-import { app, BrowserWindow, clipboard, crashReporter, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type OpenDialogOptions } from 'electron'
+import { app, BrowserWindow, clipboard, crashReporter, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, WebContentsView, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type OpenDialogOptions, type WebContents } from 'electron'
 import { forwardWebRequest, serveWebDocument, type LoadingTheme } from './web-document.ts'
+import { installAppDownloads } from './app-downloads.ts'
 import { installDesktopFileDrag, installFileActions } from './upstream-family.ts'
 import { claimDesktopSingleInstance } from './single-instance.ts'
 import { NEXT_PACKAGE, NextProfiles, parseFeatures, profileName } from './profiles.ts'
 import { APP_URL, IPC, SHELL_PARTITION, SHELL_URL } from './ipc.ts'
 import { clientDiagnosticRecord, parseClientDiagnostic } from './client-diagnostic.ts'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
+import { FRAME_BOTTOM, FRAME_EDGE, FRAME_RAIL_WIDTH, frameContentBounds } from './frame-layout.ts'
 import { preferredDesktopLocale, resolveDesktopLocale, roleApplicationMenuTemplate } from './menu-locale.ts'
 import { NativeLocaleStore } from './native-locale.ts'
 import { NativeThemeStore, isEffectiveDark, isThemeSource, resolveLoadingTheme, safeNativeThemeDark, type ThemeSource } from './native-theme.ts'
@@ -185,6 +187,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'dsh-app', privileges: {
 } }])
 
 let mainWindow: BrowserWindow | undefined
+let mainView: WebContentsView | undefined
 let rendererRecovery: NextRendererRecovery | undefined
 let rendererDocumentId = ''
 /** The main-window load the Desktop started, until its navigation begins or the load settles; any other main-frame navigation came from the page. */
@@ -278,10 +281,14 @@ const primaryRuntime = join(app.isPackaged ? join(process.resourcesPath, 'runtim
  * The last sample of a page that still answered. A failure report written after a renderer crash or
  * a hang has nothing to ask, so it falls back to this instead of saying only "unavailable".
  */
-const rendererEvidence = new RollingRendererEvidence(() => mainWindow?.webContents)
+const rendererEvidence = new RollingRendererEvidence(() => mainView?.webContents)
 const nativeRoot = unpackedPath(root)
-const textures = safeModeRequested ? undefined : createDesktopSharedTextures(nativeRoot, () =>
-  mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.getURL().startsWith(APP_URL) ? mainWindow : undefined)
+const textures = safeModeRequested ? undefined : createDesktopSharedTextures(nativeRoot, () => {
+  const frame = mainWindow
+  const contents = mainView?.webContents
+  if (!frame || frame.isDestroyed() || !contents || contents.isDestroyed() || !contents.getURL().startsWith(APP_URL)) return undefined
+  return { isDestroyed: () => frame.isDestroyed() || contents.isDestroyed(), webContents: contents } as unknown as BrowserWindow
+})
 const runtime = new NextDesktopRuntime({
   ...(textures === undefined ? {} : { textures: { service: textures, receiver: join(nativeRoot, 'lib/native', `${process.platform}-${process.arch}`, 'frame-forwarding.node') } }),
   home, root, primaryRuntime, executable: process.execPath, addresses: () => [...desktopLanAddresses()], systemProxy: () => systemProxy,
@@ -297,7 +304,7 @@ const runtime = new NextDesktopRuntime({
     },
   },
   // Read lazily: the window exists only after the runtime starts.
-  renderer: () => mainWindow?.webContents,
+  renderer: () => mainView?.webContents,
   rendererEvidence: () => rendererEvidence.last(),
   ...(safeModeRequested ? { stateHome: electronData } : {}),
   certificate: async addresses => {
@@ -604,7 +611,7 @@ function announceDiagnosticLevel(): void {
   const level = diagnosticLevel()
   if (level === announcedDiagnosticLevel) return
   announcedDiagnosticLevel = level
-  const contents = mainWindow?.webContents
+  const contents = mainView?.webContents
   if (contents !== undefined && !contents.isDestroyed()) contents.send(IPC.diagnosticLevel, level)
 }
 
@@ -695,12 +702,22 @@ function run(value: DesktopCommand): void {
   })
 }
 
+function assertContentsSender(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>, contents: WebContents | undefined, origin: string): void {
+  if (!contents || contents.isDestroyed() || event.sender !== contents
+    || event.senderFrame !== contents.mainFrame || !event.senderFrame.url.startsWith(origin)) throw new Error('Rejected Next IPC sender')
+}
 function assertSender(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>, owner: BrowserWindow | undefined, origin: string): void {
-  if (!owner || owner.isDestroyed() || event.sender !== owner.webContents
-    || event.senderFrame !== owner.webContents.mainFrame || !event.senderFrame.url.startsWith(origin)) throw new Error('Rejected Next IPC sender')
+  if (!owner || owner.isDestroyed()) throw new Error('Rejected Next IPC sender')
+  assertContentsSender(event, owner.webContents, origin)
+}
+function assertAppSender(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>): void {
+  assertContentsSender(event, mainView?.webContents, APP_URL)
+}
+function assertFrameSender(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>): void {
+  assertContentsSender(event, mainWindow?.webContents, 'dsh-app://shell/')
 }
 function assertDesktopSender(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>): void {
-  if (event.sender === mainWindow?.webContents) assertSender(event, mainWindow, APP_URL)
+  if (event.sender === mainView?.webContents) assertAppSender(event)
   else assertSender(event, shellWindow, 'dsh-app://shell/')
 }
 /**
@@ -723,14 +740,39 @@ function show(window: BrowserWindow): void {
   window.show(); window.focus()
 }
 
+function productWindow(frame: BrowserWindow, contents: WebContents): ProductWindow {
+  return {
+    webContents: contents,
+    isDestroyed: () => frame.isDestroyed() || contents.isDestroyed(),
+    isFocused: () => frame.isFocused(),
+    isEnabled: () => frame.isEnabled(),
+    close: () => frame.close(),
+    on: frame.on.bind(frame),
+    off: frame.off.bind(frame),
+  }
+}
+
+function platformViewOwner() {
+  const frame = mainWindow
+  const view = mainView
+  if (!frame || !view) return undefined
+  return {
+    webContents: view.webContents,
+    contentView: view,
+    on: frame.on.bind(frame),
+    removeListener: frame.removeListener.bind(frame),
+    isDestroyed: () => frame.isDestroyed() || view.webContents.isDestroyed(),
+  }
+}
+
 function updateWindowMaterials(preferences: DesktopPreferences): void {
   const dark = currentThemeDark()
   for (const window of [mainWindow, shellWindow]) {
     if (window && !window.isDestroyed()) applyWindowMaterial(window, preferences, dark)
   }
   // Only the application preload listens for material changes. It reads the current value on load.
-  const contents = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : undefined
-  if (contents && !contents.isDestroyed() && !contents.isCrashed() && contents.getURL().startsWith(APP_URL)) {
+  const contents = mainView && !mainView.webContents.isDestroyed() ? mainView.webContents : undefined
+  if (contents && !contents.isCrashed() && contents.getURL().startsWith(APP_URL)) {
     contents.send(IPC.material, windowMaterial(preferences))
   }
 }
@@ -747,6 +789,10 @@ const MAIN_WINDOW_WIDTH = 1280
 const MAIN_WINDOW_HEIGHT = 840
 const MAIN_WINDOW_MIN_WIDTH = 800
 const MAIN_WINDOW_MIN_HEIGHT = 580
+const FRAME_WINDOW_WIDTH = MAIN_WINDOW_WIDTH + FRAME_RAIL_WIDTH + FRAME_EDGE
+const FRAME_WINDOW_HEIGHT = MAIN_WINDOW_HEIGHT + FRAME_BOTTOM
+const FRAME_WINDOW_MIN_WIDTH = MAIN_WINDOW_MIN_WIDTH + FRAME_RAIL_WIDTH + FRAME_EDGE
+const FRAME_WINDOW_MIN_HEIGHT = MAIN_WINDOW_MIN_HEIGHT + FRAME_BOTTOM
 /** Moves, resizes and zoom animations settle for this long before the main window is captured. */
 const MAIN_WINDOW_STATE_DELAY_MS = 250
 let settledMainWindowState: MainWindowState | undefined
@@ -759,7 +805,7 @@ function restoreMainWindowState(): MainWindowState | undefined {
     if (storedMainWindowState === undefined) return undefined
     const { bounds, maximized } = storedMainWindowState
     const workArea = screen.getDisplayMatching(bounds).workArea
-    return { bounds: fitMainWindowBounds(bounds, workArea, { width: MAIN_WINDOW_MIN_WIDTH, height: MAIN_WINDOW_MIN_HEIGHT }), maximized }
+    return { bounds: fitMainWindowBounds(bounds, workArea, { width: FRAME_WINDOW_MIN_WIDTH, height: FRAME_WINDOW_MIN_HEIGHT }), maximized }
   } catch (error) {
     runtime.diagnostics.append(`failed to restore main-window state: ${error instanceof Error ? error.message : String(error)}`, 'warn')
     return undefined
@@ -783,6 +829,105 @@ function scheduleMainWindowState(window: BrowserWindow): void {
   if (mainWindowStateTimer !== undefined) clearTimeout(mainWindowStateTimer)
   mainWindowStateTimer = setTimeout(() => persistMainWindowState(window), MAIN_WINDOW_STATE_DELAY_MS)
   mainWindowStateTimer.unref()
+}
+
+function createMainWindow(): BrowserWindow {
+  const restored = restoreMainWindowState()
+  settledMainWindowState = restored
+  const frame = new BrowserWindow({
+    width: FRAME_WINDOW_WIDTH, height: FRAME_WINDOW_HEIGHT, minWidth: FRAME_WINDOW_MIN_WIDTH, minHeight: FRAME_WINDOW_MIN_HEIGHT,
+    ...(restored?.bounds ?? {}),
+    show: false, title: 'DSH NEXT',
+    ...(process.platform !== 'darwin' ? { icon: appWindowIcon(root, process.platform, runtime.preferences.appIcon, systemDark()) } : {}),
+    ...(process.platform === 'win32' ? {
+      backgroundColor: nativeTheme.shouldUseDarkColors ? '#1b1b1c' : '#f9fafb',
+      titleBarStyle: 'hidden' as const,
+      titleBarOverlay: { height: WINDOWS_TITLEBAR_HEIGHT, color: WINDOWS_CAPTION_FILL,
+        symbolColor: nativeTheme.shouldUseDarkColors ? '#f9fafb' : '#0f1115' },
+    } : {}),
+    ...(process.platform === 'darwin' ? {
+      titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 18 },
+      vibrancy: runtime.preferences.macosMaterial === 'transparent' ? 'sidebar' as const : undefined,
+      visualEffectState: 'active' as const, backgroundColor: '#00000000',
+    } : {}),
+    webPreferences: { preload: join(root, 'lib', 'preload-shell.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false },
+  })
+  const view = new WebContentsView({ webPreferences: {
+    preload: join(root, 'lib', 'preload-app.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: true,
+  } })
+  mainView = view
+  frame.contentView.addChildView(view)
+  const layout = (): void => {
+    if (frame.isDestroyed()) return
+    const [width = 0, height = 0] = frame.getContentSize()
+    view.setBounds(frameContentBounds(width, height))
+  }
+  layout()
+  frame.on('resize', layout)
+  frame.on('maximize', layout)
+  frame.on('unmaximize', layout)
+  frame.on('enter-full-screen', layout)
+  frame.on('leave-full-screen', layout)
+  const contents = view.webContents
+  frame.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  frame.webContents.on('will-navigate', (event, url) => { if (!url.startsWith('dsh-app://shell/')) event.preventDefault() })
+  frame.webContents.on('will-redirect', (event, url) => { if (!url.startsWith('dsh-app://shell/')) event.preventDefault() })
+  contents.setWindowOpenHandler(({ url }) => {
+    try { if (['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)) void shell.openExternal(url).catch(error => runtime.report(error)) } catch { /* Ignore malformed external links. */ }
+    return { action: 'deny' }
+  })
+  contents.on('will-navigate', (event, url) => {
+    if (!url.startsWith(APP_URL)) {
+      event.preventDefault()
+      try { if (['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)) void shell.openExternal(url).catch(error => runtime.report(error)) } catch { /* Ignore malformed external links. */ }
+    }
+  })
+  contents.on('will-redirect', (event, url) => { if (!url.startsWith(APP_URL)) event.preventDefault() })
+  contents.on('console-message', (event) => {
+    const { message, level, sourceId, lineNumber } = event
+    if (typeof message !== 'string') return
+    if (clientReports?.document === rendererDocumentId && event.frame?.parent === null && CLIENT_REPORTED.test(message)) return
+    const failure = level === 'error'
+    const bootWarning = message.startsWith('web boot: warning')
+    const important = failure || bootWarning
+    if (!important && !runtime.preferences.developerLogging) return
+    runtime.diagnostics.record({ source: 'renderer', event: 'console', level: failure ? 'error' : bootWarning || level === 'warning' ? 'warn' : 'info',
+      message: message.slice(0, 8192), developer: !important, fields: { webContentsId: contents.id,
+        ...(typeof sourceId === 'string' ? { sourceId: sourceId.slice(0, 2048) } : {}),
+        ...(Number.isFinite(lineNumber) ? { lineNumber } : {}) } })
+  })
+  const openSettingsShortcut = (event: Electron.Event, input: Electron.Input): void => {
+    if (input.type === 'keyDown' && input.key === ',' && (input.control || input.meta) && !input.alt) { event.preventDefault(); openControls() }
+  }
+  contents.on('before-input-event', openSettingsShortcut)
+  frame.webContents.on('before-input-event', openSettingsShortcut)
+  installEditingContextMenu(contents, frame, {
+    platform: process.platform,
+    labels: () => resolveDesktopLocale(windowsLanguage).messages,
+    menu: () => Menu,
+  })
+  frame.once('ready-to-show', () => {
+    const maximize = restored?.maximized === true && !quitting && !frame.isDestroyed()
+    if (maximize && process.platform !== 'darwin') frame.maximize()
+    show(frame)
+    if (maximize && process.platform === 'darwin') frame.maximize()
+    if (!quitting && !frame.isDestroyed()) contents.focus()
+  })
+  applyWindowMaterial(frame, runtime.preferences)
+  if (process.platform === 'win32') frame.on('session-end', () => { sessionEnding = true })
+  else frame.on('focus', () => { sessionEnding = false }).on('show', () => { sessionEnding = false })
+  frame.on('close', event => {
+    persistMainWindowState(frame)
+    if (!quitting && runtime.preferences.closeToTray && native.available) { event.preventDefault(); windowHide.hide(frame) }
+    else if (!quitting) { event.preventDefault(); app.quit() }
+  })
+  const schedule = (): void => scheduleMainWindowState(frame)
+  frame.on('move', schedule).on('resize', schedule).on('maximize', schedule).on('unmaximize', schedule)
+  syncWindowFullscreenState(frame, process.platform)
+  void frame.loadURL(`${SHELL_URL}?locale=${language()}&platform=${process.platform}&frame=1#frame`).catch(error => {
+    if (!quitting && !frame.isDestroyed()) runtime.diagnostics.append(String(error), 'error')
+  })
+  return frame
 }
 
 function createWindow(preload: string, primary = false): BrowserWindow {
@@ -914,7 +1059,7 @@ function openSettings(page: DesktopSettingsPage = 'general'): void {
   if (runtime.recoveryMode || runtime.state().phase === 'error') { openControls('recovery'); return }
   pendingSettings = page
   openMain()
-  mainWindow?.webContents.send(IPC.settingsOpen)
+  mainView?.webContents.send(IPC.settingsOpen)
 }
 
 function openControls(page: 'general' | 'profiles' | 'create-profile' | 'tools' | 'recovery' | 'permissions' | 'onboarding' = 'general'): void {
@@ -927,6 +1072,7 @@ function openControls(page: 'general' | 'profiles' | 'create-profile' | 'tools' 
     // Destroy bypasses the normal close-to-tray/app-quit handler.
     const previousMain = mainWindow
     mainWindow = undefined
+    mainView = undefined
     replacingWindow = true
     try { previousMain?.destroy() } finally { replacingWindow = false }
     const stopping = runtime.backend.stop().finally(() => {
@@ -981,23 +1127,25 @@ function openMain(): void {
   if (runtime.recoveryMode || runtime.state().phase === 'error') { openControls('recovery'); return }
   if (onboarding) { openControls('onboarding'); return }
   if (mainWindow && !mainWindow.isDestroyed()) { show(mainWindow); return }
-  mainWindow = createWindow('preload-app.cjs', true)
+  mainWindow = createMainWindow()
   const owner = mainWindow
+  const contents = mainView!.webContents
+  const appWindow = productWindow(owner, contents)
   const resetTextures = () => { void textures?.reset().catch(error => runtime.diagnostics.append(`Shared texture reset failed: ${String(error)}`, 'warn')) }
-  owner.webContents.on('did-navigate', resetTextures)
-  owner.webContents.on('render-process-gone', resetTextures)
+  contents.on('did-navigate', resetTextures)
+  contents.on('render-process-gone', resetTextures)
   owner.once('closed', resetTextures)
   rendererHealthy = false
   // The guest owner installs its own navigation, crash and destruction release paths.
-  browserGuests.bind(owner, (guest, name) => desktopShortcuts!.attachGuest(owner, guest, name))
-  desktopShortcuts!.attach(owner)
+  browserGuests.bind(contents, (guest, name) => desktopShortcuts!.attachGuest(appWindow, guest, name))
+  desktopShortcuts!.attach(appWindow)
   resetRendererRecovery(owner)
-  mainWindow.on('closed', () => {
+  owner.on('closed', () => {
     if (mainWindow !== owner) return
     rendererRecovery?.stop()
-    mainWindow = undefined; onboardingSurfaceActive = false
+    mainWindow = undefined; mainView = undefined; onboardingSurfaceActive = false
   })
-  mainWindow.webContents.on('did-start-navigation', (details, _url, inPlace, isMain) => {
+  contents.on('did-start-navigation', (details, _url, inPlace, isMain) => {
     if (!isMain || inPlace || mainWindow !== owner) return
     const pending = pendingNavigation?.owner === owner ? pendingNavigation : undefined
     if (pending) pendingNavigation = undefined
@@ -1007,24 +1155,24 @@ function openMain(): void {
     runtime.diagnostics.record({ source: 'renderer', event: 'renderer.navigation', fields: { cause, initiator: details.initiator ? 'frame' : 'none' } })
     rendererRecovery?.navigating(cause)
   })
-  mainWindow.webContents.on('did-finish-load', () => {
+  contents.on('did-finish-load', () => {
     if (mainWindow !== owner) return
     rendererRecovery?.loaded()
     if (runtime.backend.state.phase === 'ready') rendererRecovery?.booted()
   })
-  // Chromium reports a main window that stopped answering input, and again once it answers.
+  // Chromium reports a renderer that stopped answering input, and again once it answers.
   let unresponsiveAt: number | undefined
-  owner.on('unresponsive', () => {
+  contents.on('unresponsive', () => {
     if (quitting || mainWindow !== owner || unresponsiveAt !== undefined) return
     unresponsiveAt = Date.now()
     runtime.diagnostics.record({ source: 'renderer', event: 'window.unresponsive', level: 'warn' })
   })
-  owner.on('responsive', () => {
+  contents.on('responsive', () => {
     if (quitting || mainWindow !== owner || unresponsiveAt === undefined) return
     runtime.diagnostics.record({ source: 'renderer', event: 'window.responsive', fields: { durationMs: Date.now() - unresponsiveAt } })
     unresponsiveAt = undefined
   })
-  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+  contents.on('render-process-gone', (_event, details) => {
     if (quitting || mainWindow !== owner || owner.isDestroyed() || runtime.recoveryMode) return
     // Preserve the native exit code even when automatic recovery succeeds.
     runtime.diagnostics.record({ source: 'renderer', event: 'process-gone', level: 'error', fields: { reason: details.reason, exitCode: details.exitCode } })
@@ -1032,8 +1180,8 @@ function openMain(): void {
     runtime.memory.incident({ process: 'renderer', reason: details.reason, exitCode: details.exitCode })
     failRenderer(owner, new Error(`Renderer: ${details.reason}`))
   })
-  mainWindow.webContents.on('preload-error', (_event, _path, error) => failRenderer(owner, error))
-  mainWindow.webContents.on('did-fail-load', (_event, code, message, _url, isMain) => {
+  contents.on('preload-error', (_event, _path, error) => failRenderer(owner, error))
+  contents.on('did-fail-load', (_event, code, message, _url, isMain) => {
     if (isMain && code !== -3) failRenderer(owner, new Error(message))
   })
   void loadMainDocument(owner, 'open').catch(error => failRenderer(owner, error))
@@ -1065,7 +1213,9 @@ function failRenderer(owner: BrowserWindow, error: unknown): void {
 async function loadMainDocument(owner: BrowserWindow, cause: Exclude<DesktopNavigationCause, 'page'>): Promise<void> {
   const pending = { owner, cause }
   pendingNavigation = pending
-  try { await owner.loadURL(APP_URL) } catch (error) {
+  const contents = mainView?.webContents
+  if (!contents) return
+  try { await contents.loadURL(APP_URL) } catch (error) {
     if (quitting || owner.isDestroyed() || mainWindow !== owner) return
     const failure = error as { code?: string; errno?: number }
     if (failure?.code === 'ERR_ABORTED' || failure?.errno === -3) return
@@ -1409,7 +1559,12 @@ async function performCommand(input: Record<string, unknown>, type: string, sour
       }
       return
     }
-    if (type === 'devtools') { openMain(); (runtime.recoveryMode || onboarding ? shellWindow : mainWindow)!.webContents.toggleDevTools(); return }
+    if (type === 'devtools') {
+      openMain()
+      const contents = runtime.recoveryMode || onboarding ? shellWindow?.webContents : mainView?.webContents
+      contents?.toggleDevTools()
+      return
+    }
     if (type === 'recovery-action') {
       await recoveryAction(input)
       return
@@ -1467,7 +1622,7 @@ async function performCommand(input: Record<string, unknown>, type: string, sour
       if (type === 'export-ca' && !certificate) throw new Error('LAN certificate is unavailable')
       // Sample the page while the save dialog is open: the renderer is the only part of the
       // export that has to be asked, and the dialog covers its sampling second.
-      const sampling = type === 'diagnostics' ? collectRendererDiagnostics(mainWindow?.webContents) : undefined
+      const sampling = type === 'diagnostics' ? collectRendererDiagnostics(mainView?.webContents) : undefined
       const owner = raiseDialogOwner()
       const options = { title: type === 'export-ca' ? t('导出局域网 CA 证书', 'Export LAN CA certificate') : t('导出诊断（分享前请检查内容）', 'Export diagnostics (review before sharing)'),
         defaultPath: type === 'export-ca' ? 'dsh-desktop-next-ca.crt' : `dsh-desktop-next-diagnostics-${Date.now()}.json`,
@@ -2048,7 +2203,7 @@ async function main(): Promise<void> {
   rendererEvidence.start()
   let inputRevision = 0
   let inputBlocked = false
-  desktopShortcuts = installDesktopShortcuts(() => mainWindow, app.getPath('userData'),
+  desktopShortcuts = installDesktopShortcuts(() => mainWindow && mainView ? productWindow(mainWindow, mainView.webContents) : undefined, app.getPath('userData'),
     process.platform === 'darwin' ? 'macos' : process.platform === 'win32' ? 'windows' : 'linux', () => {}, () => {
       const blocked = runtime.recoveryMode || onboarding || onboardingSurfaceActive
       if (blocked !== inputBlocked) { inputBlocked = blocked; inputRevision++ }
@@ -2084,34 +2239,34 @@ async function main(): Promise<void> {
     return forwardWebRequest(request, auth.url, auth.cookie, auth.token)
   })
   ipcMain.handle(IPC.boot, async event => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     const documentId = rendererDocumentId
     await runtime.startup
     if (!runtime.backend.host || !runtime.auth) throw new Error('Next Host is unavailable')
     const injections = await runtime.injections()
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     if (documentId !== rendererDocumentId || quitting || runtime.recoveryMode) throw new Error('Next document was superseded')
     rendererRecovery?.booted()
     return { injections, streamBaseUrl: new URL(runtime.auth.url).origin, documentId, profile: runtime.selected,
       diagnosticLevel: diagnosticLevel() }
   })
   ipcMain.handle(IPC.rendererStatus, (event, documentId: unknown, status: unknown) => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     if (!isDesktopRendererStatus(status)) throw new Error('Invalid renderer status')
     if (documentId !== rendererDocumentId || !documentId) return
     rendererRecovery?.report(status)
   })
   // Sent without an answer, so a rejected sender or report is dropped here rather than thrown.
   ipcMain.on('dsh-desktop:shared-texture-imported', (event, id: unknown, result: unknown) => {
-    try { assertSender(event, mainWindow, APP_URL) } catch { return }
+    try { assertAppSender(event) } catch { return }
     if (typeof id === 'number') textures?.rendererImported(id, result)
   })
   ipcMain.on('dsh-desktop:shared-texture-released', (event, id: unknown) => {
-    try { assertSender(event, mainWindow, APP_URL) } catch { return }
+    try { assertAppSender(event) } catch { return }
     if (typeof id === 'number') textures?.rendererReleased(id)
   })
   ipcMain.on(IPC.rendererDiagnostic, (event, documentId: unknown, value: unknown) => {
-    try { assertSender(event, mainWindow, APP_URL) } catch { return }
+    try { assertAppSender(event) } catch { return }
     if (!documentId || documentId !== rendererDocumentId) return
     const report = parseClientDiagnostic(value)
     if (report === undefined) return
@@ -2129,18 +2284,18 @@ async function main(): Promise<void> {
     if (record !== undefined) runtime.diagnostics.record(record)
   })
   ipcMain.handle(IPC.failed, (event, message: unknown, documentId: unknown) => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     if (typeof message !== 'string') throw new Error('Invalid boot error')
     if (documentId !== undefined && documentId !== rendererDocumentId) return
     failRenderer(mainWindow!, new Error(message.slice(0, 4096)))
   })
-  ipcMain.handle(IPC.state, event => { assertDesktopSender(event); return state(event.sender !== mainWindow?.webContents) })
+  ipcMain.handle(IPC.state, event => { assertDesktopSender(event); return state(event.sender !== mainView?.webContents) })
   ipcMain.handle(IPC.cloudSnapshot, event => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     return cloudExperiments.snapshot()
   })
   ipcMain.handle(IPC.cloudRefresh, (event, context: unknown) => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     const parsed = typeof context === 'object' && context !== null && !Array.isArray(context)
       ? context as Record<string, unknown>
       : undefined
@@ -2152,12 +2307,12 @@ async function main(): Promise<void> {
     })
   })
   ipcMain.handle(IPC.cloudDismiss, (event, experimentKey: unknown, batchId: unknown) => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     if (typeof experimentKey !== 'string' || typeof batchId !== 'string') return cloudExperiments.snapshot()
     return cloudExperiments.dismiss(experimentKey.slice(0, 64), batchId.slice(0, 128))
   })
   ipcMain.on(IPC.cloudTrack, (event, raw: unknown) => {
-    try { assertSender(event, mainWindow, APP_URL) } catch { return }
+    try { assertAppSender(event) } catch { return }
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return
     const item = raw as Record<string, unknown>
     if (typeof item.eventName !== 'string') return
@@ -2174,7 +2329,7 @@ async function main(): Promise<void> {
     })
   })
   ipcMain.handle('dsh-desktop:setup-onboarding', async (event, request: unknown) => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     if (!request || typeof request !== 'object' || Array.isArray(request)) throw new Error('Invalid setup request')
     const value = request as { action?: unknown; profile?: unknown; selection?: unknown; active?: unknown }
     if (value.action === 'active') {
@@ -2204,19 +2359,19 @@ async function main(): Promise<void> {
     throw new Error('Setup is unavailable')
   })
   ipcMain.handle(IPC.settingsTake, event => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     const page = pendingSettings
     pendingSettings = undefined
     return page
   })
   ipcMain.handle(IPC.browserLinks, event => { assertDesktopSender(event); return runtime.browserLinks() })
   ipcMain.handle(IPC.browserAcquire, (event, workspace: unknown) => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     if (quitting) throw new Error('Desktop browser is unavailable')
     return browserGuests.acquire(event.sender, workspace)
   })
   ipcMain.handle(IPC.browserRelease, (event, lease: unknown) => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     return browserGuests.release(event.sender, lease)
   })
   // The Platform page's own preload asks for its credentials synchronously; bootstrap answers only that view's main frame.
@@ -2224,15 +2379,17 @@ async function main(): Promise<void> {
     try { event.returnValue = platformView.bootstrap(event) } catch { event.returnValue = null }
   })
   ipcMain.handle(PLATFORM_IPC.open, (event, page: unknown, bounds: unknown) => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     if (page !== 'usage' && page !== 'top-up') throw new Error('Invalid Platform page')
-    return platformView.open(mainWindow!, page, platformBounds(bounds))
+    const owner = platformViewOwner()
+    if (!owner) throw new Error('Platform view is unavailable')
+    return platformView.open(owner, page, platformBounds(bounds))
   })
   ipcMain.handle(PLATFORM_IPC.bounds, (event, bounds: unknown) => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     platformView.setBounds(platformBounds(bounds))
   })
-  ipcMain.handle(PLATFORM_IPC.close, (event) => { assertSender(event, mainWindow, APP_URL); platformView.close() })
+  ipcMain.handle(PLATFORM_IPC.close, (event) => { assertAppSender(event); platformView.close() })
   ipcMain.handle(IPC.permissionQuery, (event, permission: unknown) => { assertDesktopSender(event); return permissions.query(permission) })
   const permissionGesture = async (event: IpcMainInvokeEvent): Promise<void> => {
     assertDesktopSender(event)
@@ -2251,18 +2408,22 @@ async function main(): Promise<void> {
     window: () => mainWindow, language: () => windowsLanguage, warn: error => runtime.diagnostics.append(String(error), 'warn'),
   })
   installFileActions?.({ app, ipcMain, net, session }, (event) => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     return mainWindow!
   }, () => runtime.auth?.url)
   disposeFileDrag = installDesktopFileDrag?.({ app, ipcMain }, (event) => {
-    assertSender(event, mainWindow, APP_URL)
-    return mainWindow!
+    assertAppSender(event)
+    return { webContents: mainView!.webContents }
   }, (address, signal) => runtime.dragResource(address, signal))
-  ipcMain.handle(IPC.material, event => { assertSender(event, mainWindow, APP_URL); return windowMaterial(runtime.preferences) })
-  ipcMain.handle(IPC.command, (event, value: unknown) => { assertDesktopSender(event); return command(value, event.sender === shellWindow?.webContents ? 'shell' : 'app') })
+  ipcMain.handle(IPC.material, event => { assertAppSender(event); return windowMaterial(runtime.preferences) })
+  ipcMain.handle(IPC.command, (event, value: unknown) => {
+    if (event.sender === mainWindow?.webContents && event.senderFrame?.url.startsWith('dsh-app://shell/')) assertFrameSender(event)
+    else assertDesktopSender(event)
+    return command(value, event.sender === shellWindow?.webContents ? 'shell' : 'app')
+  })
   let picking: Promise<string | null> | undefined
   ipcMain.handle(IPC.directory, event => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     const window = mainWindow!
     show(window)
     picking ??= pickOutsideProgramDirectory(
@@ -2273,7 +2434,7 @@ async function main(): Promise<void> {
   })
   session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['ws://127.0.0.1/*', 'wss://127.0.0.1/*'] }, (details, callback) => {
     const auth = runtime.auth
-    const owner = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : undefined
+    const owner = mainView && !mainView.webContents.isDestroyed() ? mainView.webContents : undefined
     if (!auth || details.webContentsId !== owner?.id) return callback({})
     const target = new URL(details.url)
     const host = new URL(auth.url)
@@ -2283,7 +2444,7 @@ async function main(): Promise<void> {
     callback({ requestHeaders: { ...headers, origin: host.origin, cookie: auth.cookie, [NATIVE_ACCESS_HEADER]: auth.token, 'sec-fetch-site': 'same-origin' } })
   })
   ipcMain.on(IPC.nativeThemeSet, (event, source: unknown) => {
-    try { assertSender(event, mainWindow, APP_URL) } catch { return }
+    try { assertAppSender(event) } catch { return }
     if (!isThemeSource(source)) return
     liveThemeSource = { profile: runtime.selected, source }
     if (!runtime.safeMode) {
@@ -2292,7 +2453,7 @@ async function main(): Promise<void> {
     applyNativeThemeSource(source)
   })
   ipcMain.on(IPC.locale, (event, language: unknown) => {
-    try { assertSender(event, mainWindow, APP_URL) } catch { return }
+    try { assertAppSender(event) } catch { return }
     if (typeof language !== 'string' || !/^[a-zA-Z]+(?:-[a-zA-Z0-9]+)*$/u.test(language)) return
     if (!runtime.safeMode) {
       try { nativeLocale.remember(runtime.selected, language) } catch (error) { runtime.diagnostics.append(String(error), 'warn') }
@@ -2303,7 +2464,7 @@ async function main(): Promise<void> {
     native.refresh()
   })
   ipcMain.handle(IPC.localeRead, event => {
-    assertSender(event, mainWindow, APP_URL)
+    assertAppSender(event)
     return { languages: [...app.getPreferredSystemLanguages(), app.getLocale()], preference: null }
   })
   nativeTheme.on('updated', () => {
@@ -2353,14 +2514,15 @@ async function main(): Promise<void> {
   ))
   if (process.platform === 'win32') {
     ipcMain.handle(IPC.windowsMenu, (event, name: unknown, x: unknown, y: unknown) => {
-      assertSender(event, mainWindow, APP_URL)
+      assertAppSender(event)
       if ((name !== 'application' && name !== 'edit') || typeof x !== 'number' || typeof y !== 'number'
         || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > 100_000 || y > 100_000) throw new Error('Invalid native menu request')
       const window = mainWindow!
+      const contents = mainView!.webContents
       const messages = resolveDesktopLocale(windowsLanguage).messages
       const editItem = (label: string, keyCode: string, modifiers: Array<'control'>, accelerator?: string): MenuItemConstructorOptions => ({
         label, accelerator, click: () => {
-          window.webContents.focus()
+          contents.focus()
           desktopShortcuts!.sendEditingKey(keyCode, modifiers)
         },
       })
@@ -2370,11 +2532,11 @@ async function main(): Promise<void> {
         editItem(messages.paste, 'V', ['control'], 'Ctrl+V'), editItem(messages.delete, 'Delete', []),
         { type: 'separator' }, editItem(messages.selectAll, 'A', ['control'], 'Ctrl+A'),
       ]
-      const zoom = window.webContents.getZoomFactor()
+      const zoom = contents.getZoomFactor()
       return new Promise<void>(resolvePopup => { Menu.buildFromTemplate(items).popup({ window, x: Math.round(x * zoom), y: Math.round(y * zoom), callback: resolvePopup }) })
     })
     ipcMain.on(IPC.windowsAppearance, (event, language: unknown, sidebarFill: unknown, symbolColor: unknown) => {
-      try { assertSender(event, mainWindow, APP_URL) } catch { return }
+      try { assertAppSender(event) } catch { return }
       // Caption paint can run before the official locale service initializes;
       // IPC.locale is the only renderer authority for the application language.
       // The recorded upstream preload still reports its sidebar fill; see WINDOWS_CAPTION_FILL.
@@ -2589,7 +2751,8 @@ if (ownsInstance) {
   })
   app.on('render-process-gone', (_event, contents, details) => {
     const failure = rendererLaunchFailure(process.platform, details)
-    if (failure && !quitting && [mainWindow, shellWindow].some(window => window !== undefined && !window.isDestroyed() && window.webContents === contents)) {
+    if (failure && !quitting && (mainView?.webContents === contents
+      || [shellWindow].some(window => window !== undefined && !window.isDestroyed() && window.webContents === contents))) {
       reportSandboxLaunchFailure(failure)
     }
   })

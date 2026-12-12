@@ -15,6 +15,7 @@ import { hostExitDetail } from '../exit-code.ts'
 import { recoverySupport } from '../recovery-support.ts'
 import './theme.css'
 import { Onboarding } from './onboarding.tsx'
+import { FrameShell } from './frame-shell.tsx'
 import { STARTUP_LIMIT_ACTION, StartupLimitCard } from './startup-limit.tsx'
 import { AUTOMATIC_PORT_ACTION, PortConflictCard } from './port-conflict.tsx'
 import { InstanceConflictCard, RETRY_INSTANCE_ACTION } from './instance-conflict.tsx'
@@ -184,5 +185,9 @@ function NativePages({ adapter }: { adapter: NextSettingsAdapter }) {
     </>} />
 }
 
-installPrimitivesIconSprite?.(document)
-createRoot(document.getElementById('root')!).render(<CSPProvider disableStyleElements><App /></CSPProvider>)
+const root = document.getElementById('root')!
+if (location.hash === '#frame') createRoot(root).render(<FrameShell />)
+else {
+  installPrimitivesIconSprite?.(document)
+  createRoot(root).render(<CSPProvider disableStyleElements><App /></CSPProvider>)
+}

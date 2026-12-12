@@ -25,14 +25,17 @@ export const PREINSTALLED_PLUGIN_BUNDLES = [
   '@tt-a1i/archify-dsh',
   'cc-safety-net',
   'dsh-api-dashboard',
+  'dsh-better-sidebar',
   'dsh-builtin-browser',
   'dsh-client-auto-continue',
   'dsh-context',
   'dsh-continual-evolve',
   'dsh-cost-meter',
+  'dsh-deep-ptc-mode',
   'dsh-image-gen',
   'dsh-market-gist-autosync',
   'dsh-mcp-connector',
+  'dsh-plugin-dock',
   'dsh-session-manager',
   'dsh-tiddlywiki',
   'dsh-video-lens',
@@ -40,12 +43,14 @@ export const PREINSTALLED_PLUGIN_BUNDLES = [
 ] as const
 
 /** Version of the shipped preinstalled selection, recorded in each Beta-owned Profile. */
-export const PREINSTALLED_PLUGIN_SET_VERSION = 1
+export const PREINSTALLED_PLUGIN_SET_VERSION = 5
 /** Bundles an earlier preinstalled selection shipped and this one no longer carries. */
 export const RETIRED_PREINSTALLED_PLUGIN_BUNDLES = [
   '@anysearch/anysearch-dsh',
   '@changfenhuang/dsh-genui',
   'billion-context',
+  'dsh-panel-pins',
+  'dsh-sidebar-organizer',
 ] as const
 const PROFILE_TEMPLATE_BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] as const
 

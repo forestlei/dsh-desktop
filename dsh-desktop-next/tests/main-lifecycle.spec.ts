@@ -131,16 +131,20 @@ vi.mock('electron', async () => {
     getAppMetrics: () => [],
     dock: { setIcon: fixture.dockIcon },
   })
+  let lastWindow: BrowserWindow | undefined
   class BrowserWindow extends EventEmitter {
     static getAllWindows() { return fixture.windows.filter(window => !window.destroyed) }
     visible = false
     rendererCrashed = false
     loadedUrls: string[] = []
     windowOpenHandler: ((details: { url: string }) => { action: string }) | undefined = undefined
+    isMainFrame = false
+    contentView = { addChildView: vi.fn((view: unknown) => { this.childView = view }), removeChildView: vi.fn() }
     webContents = Object.assign(new EventEmitter(), { id: fixture.windows.length + 1,
-      mainFrame: { url: '' }, getURL: () => this.webContents.mainFrame.url, setWindowOpenHandler: (handler: (details: { url: string }) => { action: string }) => { this.windowOpenHandler = handler }, send: vi.fn(), isDestroyed: () => false,
-      isCrashed: () => this.rendererCrashed,
+      mainFrame: { url: '' }, getURL: () => this.webContents.mainFrame.url, loadURL: (url: string) => this.loadURL(url), setWindowOpenHandler: (handler: (details: { url: string }) => { action: string }) => { this.windowOpenHandler = handler }, send: vi.fn(), isDestroyed: () => false,
+      focus: vi.fn(), isCrashed: () => this.rendererCrashed,
       setIgnoreMenuShortcuts() {}, isFocused: () => true, executeJavaScript: vi.fn(async () => true) })
+    childView: unknown
     size: { width: number, height: number }
     minSize: { width: number, height: number }
     position: { x: number, y: number }
@@ -150,6 +154,7 @@ vi.mock('electron', async () => {
       this.size = { width: options.width, height: options.height }
       this.minSize = { width: options.minWidth, height: options.minHeight }
       this.position = { x: options.x ?? 0, y: options.y ?? 0 }
+      lastWindow = this
       fixture.windows.push(this)
     }
     destroyed = false
@@ -163,6 +168,7 @@ vi.mock('electron', async () => {
     isMaximized() { return this.maximized }
     maximize() { this.maximized = true; this.visible = true; this.emit('maximize') }
     getNormalBounds() { return { ...this.position, ...this.size } }
+    getContentSize(): [number, number] { return [this.size.width, this.size.height] }
     show = vi.fn(() => { this.visible = true })
     hide = vi.fn(() => { this.visible = false })
     focus() {}
@@ -178,11 +184,25 @@ vi.mock('electron', async () => {
     setProgressBar = vi.fn()
     setIcon = vi.fn()
     async loadURL(url: string) {
+      if (this.isMainFrame && url.startsWith('dsh-app://shell/')) return
       this.webContents.mainFrame.url = url; this.loadedUrls.push(url)
       this.webContents.emit('did-start-navigation', {}, url, false, true)
       await fixture.load(this, url)
       if (!this.destroyed) this.webContents.emit('did-finish-load')
     }
+  }
+  class WebContentsView {
+    readonly webContents: BrowserWindow['webContents']
+    readonly bounds: { x: number, y: number, width: number, height: number } = { x: 0, y: 0, width: 0, height: 0 }
+    constructor(_options?: unknown) {
+      const owner = lastWindow
+      if (!owner) throw new Error('WebContentsView requires a BrowserWindow fixture')
+      owner.isMainFrame = true
+      this.webContents = owner.webContents
+    }
+    setBounds(bounds: typeof this.bounds) { Object.assign(this.bounds, bounds) }
+    addChildView() {}
+    removeChildView() {}
   }
   class Tray extends EventEmitter {
     destroyed = false
@@ -197,7 +217,7 @@ vi.mock('electron', async () => {
     setContextMenu(menu: any) { this.menu = menu }
     destroy() { this.destroyed = true }
   }
-  return { app, BrowserWindow, Tray, autoUpdater: Object.assign(new EventEmitter(), { setFeedURL: vi.fn(), checkForUpdates: vi.fn(), quitAndInstall: vi.fn() }), net: { fetch: vi.fn() },
+  return { app, BrowserWindow, WebContentsView, Tray, autoUpdater: Object.assign(new EventEmitter(), { setFeedURL: vi.fn(), checkForUpdates: vi.fn(), quitAndInstall: vi.fn() }), net: { fetch: vi.fn() },
     crashReporter: { start: fixture.crashStart },
     Notification: class { static isSupported() { return false } },
     clipboard: { writeText: vi.fn() }, dialog: { showMessageBox: vi.fn(async () => ({ response: 0 })), showMessageBoxSync: vi.fn(() => 0), showOpenDialog: vi.fn(async () => ({ canceled: true, filePaths: [] })), showSaveDialog: vi.fn(async () => ({ canceled: true, filePath: '' })) }, shell: { showItemInFolder: vi.fn(), openExternal: vi.fn(async () => {}), openPath: vi.fn(async () => '') }, safeStorage: {}, nativeTheme: Object.assign(new EventEmitter(), { shouldUseDarkColors: true, shouldUseDarkColorsForSystemIntegratedUI: false }),
@@ -851,7 +871,7 @@ it('starts the selected Profile without setup, tray or window on the headless pl
       // Setup is skipped as its Skip button does: the optional plugins and Computer Use stay off.
       const profiles = new NextProfiles(home)
       expect(profiles.onboardingRequired('desktop')).toBe(false)
-      expect(profiles.features('desktop')).toEqual({ remoteControl: false, market: false })
+      expect(profiles.features('desktop')).toEqual({ remoteControl: false, market: false, dshMarket: true })
       expect(profiles.computerUseEnabled('desktop')).toBe(false)
       expect(fixture.preferences).toMatchObject({ browserAccess: true, networkExposure: 'loopback' })
       // The link appears once its Host is ready, once per Host start, and again when another launch asks.
@@ -1347,7 +1367,7 @@ it.each(['darwin', 'win32'] as const)('reopens the main window at its saved boun
     await import('../src/main.ts')
     await vi.waitFor(() => expect(fixture.windows).toHaveLength(1))
     const window = fixture.windows[0]
-    expect(window.options).toMatchObject({ x: 120, y: 90, width: 1400, height: 860, minWidth: 800, minHeight: 580 })
+    expect(window.options).toMatchObject({ x: 120, y: 90, width: 1400, height: 860, minWidth: 872, minHeight: 588 })
     vi.useFakeTimers()
     const maximize = vi.spyOn(window, 'maximize')
     const show = vi.spyOn(window, 'show')
@@ -1397,7 +1417,7 @@ it.each(['darwin', 'win32'] as const)('reopens the main window at its saved boun
 })
 
 it.each([
-  ['unusable', { version: 1, bounds: { x: 0, y: 0, width: 0, height: 800 }, maximized: true }, { width: 1280, height: 840 }, ['failed to restore main-window state: main-window dimensions must be positive safe integers', 'warn']],
+  ['unusable', { version: 1, bounds: { x: 0, y: 0, width: 0, height: 800 }, maximized: true }, { width: 1352, height: 848 }, ['failed to restore main-window state: main-window dimensions must be positive safe integers', 'warn']],
   ['off-screen', { version: 1, bounds: { x: 4000, y: -900, width: 2400, height: 1600 }, maximized: false }, { x: 0, y: 25, width: 1728, height: 1092 }, undefined],
 ])('opens the main window inside the current work area when its saved state is %s', async (_name, state, expected, warning) => {
   const home = mkdtempSync(join(tmpdir(), 'main-window-fallback-'))
@@ -1772,7 +1792,7 @@ it.each(['complete', 'official', 'skip'] as const)('shows first-run onboarding w
     fixture.start.mockImplementationOnce(async () => {
       expect(manager.onboardingRequired('desktop')).toBe(false)
       expect(manager.features('desktop')).toEqual(outcome === 'skip'
-        ? { market: false, remoteControl: false }
+        ? { market: false, dshMarket: true, remoteControl: false }
         : outcome === 'official'
           ? { market: false, officialMarket: true, remoteControl: false }
           : { market: false, dshMarket: true, remoteControl: true })
@@ -1797,7 +1817,7 @@ it.each(['complete', 'official', 'skip'] as const)('shows first-run onboarding w
       required: false,
       accountPending: outcome !== 'skip',
       input: {
-        market: outcome === 'skip' ? 'disabled' : outcome === 'official' ? 'official-market' : 'dsh-market',
+        market: outcome === 'official' ? 'official-market' : 'dsh-market',
         openBrowser: outcome === 'complete',
         networkExposure: outcome === 'complete' ? 'lan' : 'loopback',
       },
