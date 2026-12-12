@@ -9,7 +9,6 @@ import { freemem, totalmem } from 'node:os'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { app, BrowserWindow, clipboard, crashReporter, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, WebContentsView, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type OpenDialogOptions, type WebContents } from 'electron'
 import { forwardWebRequest, serveWebDocument, type LoadingTheme } from './web-document.ts'
-import { installAppDownloads } from './app-downloads.ts'
 import { installDesktopFileDrag, installFileActions } from './upstream-family.ts'
 import { claimDesktopSingleInstance } from './single-instance.ts'
 import { NEXT_PACKAGE, NextProfiles, parseFeatures, profileName } from './profiles.ts'
@@ -873,13 +872,13 @@ function createMainWindow(): BrowserWindow {
   frame.webContents.on('will-navigate', (event, url) => { if (!url.startsWith('dsh-app://shell/')) event.preventDefault() })
   frame.webContents.on('will-redirect', (event, url) => { if (!url.startsWith('dsh-app://shell/')) event.preventDefault() })
   contents.setWindowOpenHandler(({ url }) => {
-    try { if (['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)) void shell.openExternal(url).catch(error => runtime.report(error)) } catch { /* Ignore malformed external links. */ }
+    try { if (['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)) void shell.openExternal(url).catch(error => handleOpenExternalFailure(url, error)) } catch { /* Ignore malformed external links. */ }
     return { action: 'deny' }
   })
   contents.on('will-navigate', (event, url) => {
     if (!url.startsWith(APP_URL)) {
       event.preventDefault()
-      try { if (['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)) void shell.openExternal(url).catch(error => runtime.report(error)) } catch { /* Ignore malformed external links. */ }
+      try { if (['https:', 'http:', 'mailto:'].includes(new URL(url).protocol)) void shell.openExternal(url).catch(error => handleOpenExternalFailure(url, error)) } catch { /* Ignore malformed external links. */ }
     }
   })
   contents.on('will-redirect', (event, url) => { if (!url.startsWith(APP_URL)) event.preventDefault() })
