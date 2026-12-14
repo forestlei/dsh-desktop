@@ -108,7 +108,7 @@ it('reconciles the shipped preinstalled selection into an existing Beta Profile 
   for (const retired of ['@anysearch/anysearch-dsh', '@changfenhuang/dsh-genui', 'billion-context']) {
     expect(migrated.dsh.profile.bundles).not.toContain(retired)
   }
-  expect(migrated.dsh.desktopPreinstalledPlugins).toBe(5)
+  expect(migrated.dsh.desktopPreinstalledPlugins).toBe(6)
   migrated.dsh.profile.bundles = migrated.dsh.profile.bundles.filter((name: string) => name !== '@ebony-vinyl/dsh-our-free-model')
   writeFileSync(file, JSON.stringify(migrated))
   manager.ensure('desktop')

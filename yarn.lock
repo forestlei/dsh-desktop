@@ -19619,6 +19619,7 @@ __metadata:
     dsh-market-gist-autosync: "npm:0.2.1"
     dsh-mcp-connector: "npm:0.2.125"
     dsh-plugin-dock: "npm:0.1.2"
+    dsh-purge-community: "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.33/dsh-purge-community-1.7.33.tgz"
     dsh-session-manager: "npm:0.7.13"
     dsh-tiddlywiki: "npm:0.36.1"
     dsh-video-lens: "npm:0.3.2"
@@ -19991,6 +19992,7 @@ __metadata:
     dsh-market-gist-autosync: "npm:0.2.1"
     dsh-mcp-connector: "npm:0.2.125"
     dsh-plugin-dock: "npm:0.1.2"
+    dsh-purge-community: "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.33/dsh-purge-community-1.7.33.tgz"
     dsh-session-manager: "npm:0.7.13"
     dsh-tiddlywiki: "npm:0.36.1"
     dsh-video-lens: "npm:0.3.2"
@@ -20311,6 +20313,20 @@ __metadata:
   peerDependencies:
     "@deepseek-ai/dsh": ">=0.2.1-rc.2 <0.3.0"
   checksum: 10c0/7b386d6d30abcf13dbbdf2fab88b0b5b10c8f102a1f495bdd68b1adf33fe00f6ae8d3a2d46114b0b186dcc091423d6be1d411cd456c11f0af63d14a9c5d6d0af
+  languageName: node
+  linkType: hard
+
+"dsh-purge-community@https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.33/dsh-purge-community-1.7.33.tgz":
+  version: 1.7.33
+  resolution: "dsh-purge-community@https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.33/dsh-purge-community-1.7.33.tgz"
+  dependencies:
+    yaml: "npm:2.9.1"
+  peerDependencies:
+    "@deepseek-ai/cordis": ^4.0.1
+  bin:
+    dsh-purge: bin/dsh-purge.js
+    purge-community: bin/community.js
+  checksum: 10c0/4e4d7ba5688a72ae555706c4890144abb9527330b797768dce759e0d2b8a7c1d664f02414f17661305fec14fd0c5ef7a813c8c8f3fb84bf9d82293e120a99224
   languageName: node
   linkType: hard
 
@@ -27759,7 +27775,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yaml@npm:^2.8.1, yaml@npm:^2.8.2, yaml@npm:^2.9.1":
+"yaml@npm:2.9.1, yaml@npm:^2.8.1, yaml@npm:^2.8.2, yaml@npm:^2.9.1":
   version: 2.9.1
   resolution: "yaml@npm:2.9.1"
   bin:

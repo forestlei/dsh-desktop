@@ -276,6 +276,7 @@
     "dsh-market-gist-autosync": "0.2.1",
     "dsh-mcp-connector": "0.2.125",
     "dsh-plugin-dock": "0.1.2",
+    "dsh-purge-community": "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.33/dsh-purge-community-1.7.33.tgz",
     "dsh-session-manager": "0.7.13",
     "dsh-tiddlywiki": "0.36.1",
     "dsh-video-lens": "0.3.2",

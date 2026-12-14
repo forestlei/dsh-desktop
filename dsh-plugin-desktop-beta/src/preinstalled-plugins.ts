@@ -36,6 +36,7 @@ export const PREINSTALLED_PLUGIN_BUNDLES = [
   'dsh-market-gist-autosync',
   'dsh-mcp-connector',
   'dsh-plugin-dock',
+  'dsh-purge-community',
   'dsh-session-manager',
   'dsh-tiddlywiki',
   'dsh-video-lens',
@@ -43,7 +44,7 @@ export const PREINSTALLED_PLUGIN_BUNDLES = [
 ] as const
 
 /** Version of the shipped preinstalled selection, recorded in each Beta-owned Profile. */
-export const PREINSTALLED_PLUGIN_SET_VERSION = 5
+export const PREINSTALLED_PLUGIN_SET_VERSION = 6
 /** Bundles an earlier preinstalled selection shipped and this one no longer carries. */
 export const RETIRED_PREINSTALLED_PLUGIN_BUNDLES = [
   '@anysearch/anysearch-dsh',
