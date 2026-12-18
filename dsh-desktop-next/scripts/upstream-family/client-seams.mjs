@@ -1,4 +1,4 @@
-/** Reproduce the rc.2 Desktop UI seams from the untouched, vendored official packages.
+/** Reproduce the rc.4 Desktop UI seams from the untouched, vendored official packages.
  * Run with Node from any directory. Every edit must match once; changed upstream bytes fail closed.
  * Existing official views and their controllers remain the owners of onboarding and plugin management.
  */
@@ -16,7 +16,7 @@ const require = createRequire(join(root, 'dsh-desktop-next/package.json'))
 const MagicString = require('magic-string')
 const remapping = require('@jridgewell/remapping')
 const ts = require('typescript')
-const version = '0.2.3-alpha.4'
+const version = '0.3.0-rc.4'
 
 function onboarding() {
   function DesktopOnboardingNavigation({ busy, t, onBack, onSkip }) {
@@ -264,8 +264,46 @@ patchPackage('dsh-official-bundles', ({ once }) => {
 }, () => 'lib/index.js')
 
 patchPackage('dsh-plugin-manager', ({ once }) => {
+  once(
+    'import { existsSync, globSync, readFileSync, realpathSync, statSync } from "node:fs";',
+    'import { existsSync, globSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmdirSync, statSync, unlinkSync } from "node:fs";',
+  )
   once('const optional = OPTIONAL_BUNDLES.includes(name);',
     'const optional = OPTIONAL_BUNDLES.includes(name) || (Array.isArray(installation.dsh?.optionalBundles) && installation.dsh.optionalBundles.includes(name) && Object.hasOwn(installation.dependencies ?? {}, name));')
+  once(
+    '\t\t\t\tthis.installedFrom.delete(name);',
+    '\t\t\t\tthis.pruneRemovedPackageLink(name);\n\t\t\t\tthis.installedFrom.delete(name);',
+  )
+  once(
+    '\t\t/** The rows a bundle\'s patch inserts and the existing rows it changes; an unreadable patch throws. */',
+    `\t\t/** Remove hoisted node_modules symlinks that pnpm remove leaves behind for removed link: dependencies. */
+\t\tpruneRemovedPackageLink(name) {
+\t\t\ttry {
+\t\t\t\tconst manifest = JSON.parse(readFileSync(join(this.profile.dir, "package.json"), "utf8"));
+\t\t\t\tif (Object.hasOwn(manifest?.dependencies ?? {}, name) || Object.hasOwn(manifest?.optionalDependencies ?? {}, name) || Object.hasOwn(manifest?.devDependencies ?? {}, name)) return;
+\t\t\t} catch {
+\t\t\t\treturn;
+\t\t\t}
+\t\t\tconst entryPath = join(this.profile.dir, "node_modules", ...name.split("/"));
+\t\t\tif (!lstatSync(entryPath, { throwIfNoEntry: false })?.isSymbolicLink()) return;
+\t\t\tunlinkSync(entryPath);
+\t\t\tif (name.includes("/")) {
+\t\t\t\ttry {
+\t\t\t\t\trmdirSync(dirname(entryPath));
+\t\t\t\t} catch {}
+\t\t\t}
+\t\t\tconst binDir = join(this.profile.dir, "node_modules", ".bin");
+\t\t\ttry {
+\t\t\t\tfor (const binName of readdirSync(binDir)) {
+\t\t\t\t\tconst binPath = join(binDir, binName);
+\t\t\t\t\tif (!lstatSync(binPath, { throwIfNoEntry: false })?.isSymbolicLink()) continue;
+\t\t\t\t\tconst target = readlinkSync(binPath).replaceAll("\\\\", "/");
+\t\t\t\t\tif (target.startsWith(\`../\${name}/\`)) unlinkSync(binPath);
+\t\t\t\t}
+\t\t\t} catch {}
+\t\t}
+\t\t/** The rows a bundle's patch inserts and the existing rows it changes; an unreadable patch throws. */`,
+  )
   once('const bundles = enabled ? [...previous, ...previous.includes(name) ? [] : [name]] : previous.filter((item) => item !== name);',
     'const installation = JSON.parse(readFileSync(this.profile.installAnchor, "utf8"));\n\t\t\tconst exclusive = enabled && Array.isArray(installation.dsh?.exclusiveBundles) ? installation.dsh.exclusiveBundles.find((group) => Array.isArray(group) && group.includes(name)) ?? [] : [];\n\t\t\tconst displaced = previous.filter((item) => item !== name && exclusive.includes(item));\n\t\t\tif (displaced.some((item) => this.protectsManager(item))) throw new ManagementFailure("management-required");\n\t\t\tconst bundles = enabled ? [...previous.filter((item) => !displaced.includes(item)), ...previous.includes(name) ? [] : [name]] : previous.filter((item) => item !== name);')
 }, () => 'lib/index.js')
@@ -710,25 +748,25 @@ patchPackage('dsh-client-ui-open-in-app', ({ once }) => {
   once('"app.gnometerminal":`GNOME Terminal`,', '"app.gnometerminal":`GNOME Terminal`,"app.ptyxis":`Ptyxis`,"app.gnomeconsole":`GNOME Console`,')
 })
 
-// When opening a remote SSH environment whose filesystem does not contain the local Session directory
-// (e.g. macOS local path on a Linux SSH host), fall back to the remote environment's default cwd instead
-// of opening a blank error dialog. Explicit navigation keeps reporting missing directories.
-patchPackage('dsh-client-ui-environment', ({ once, editFile }) => {
+// Electron 44 ships V8 15.2 (wire format version 16) while standalone Node 24/26
+// only deserialize up to version 15. V8 v16 only widens ArrayBuffer/TypedArray
+// lengths and offsets from uint32 to size_t LEB128 varints, which are byte-identical
+// to v15 for payloads below 4 GiB (enforced by maxMessageBytes). Downgrade the
+// version header from 16 to 15 so Electron hosts interoperate with Node 24/26
+// remote daemons without modifying lib/daemon.js.
+// (Note: dsh-client-ui-environment was renamed to dsh-client-ui-exec-host and its
+// remote directory-browse fallback was absorbed upstream by PR #10101.)
+patchPackage('dsh-exec-host', ({ once }) => {
   once(
-    'const answer=await listDirectories(browsing.handle,path??startDirectory,call);if(!answer.ok)throw Object.assign(new Error(answer.error.message),{rpcError:{message:answer.error.message}});return browserListing(answer.value)},[browsing,listDirectories,startDirectory]);',
-    'const preferred=selection!==null&&selection.host===browsing.handle?selection.cwd:startDirectory;let answer=await listDirectories(browsing.handle,path??preferred,call);if(!answer.ok&&path===void 0&&answer.error.code===`environmentOption/not-a-directory`)answer=await listDirectories(browsing.handle,``,call);if(!answer.ok)throw Object.assign(new Error(answer.error.message),{rpcError:{message:answer.error.message}});return browserListing(answer.value)},[browsing,listDirectories,selection,startDirectory]);',
+    'import { deserialize, serialize } from "node:v8";',
+    `import { deserialize, serialize as v8Serialize } from "node:v8";
+const serialize = (value) => {
+\tconst bytes = v8Serialize(value);
+\tif (bytes.length >= 2 && bytes[0] === 255 && bytes[1] === 16) bytes[1] = 15;
+\treturn bytes;
+};`,
   )
-  editFile('lib/index.js', ({ once: onceHost }) => {
-    onceHost(
-      '\t\t\tconst files = this.filesOf(environments).files(environments.handle(handle));\n\t\t\ttry {\n\t\t\t\tconst target = await files.resolve(path, { signal });',
-      '\t\t\tconst envHandle = environments.handle(handle);\n\t\t\tconst files = this.filesOf(environments).files(envHandle);\n\t\t\tlet requested = path;\n\t\t\ttry {\n\t\t\t\tif (requested === "") requested = (await environments.capabilities(envHandle, { signal })).cwd;\n\t\t\t\tconst target = await files.resolve(requested, { signal });',
-    )
-    onceHost(
-      '\t\t\t\tthrow readFailure(handle, path, error);',
-      '\t\t\t\tthrow readFailure(handle, requested, error);',
-    )
-  })
-})
+}, () => 'lib/index.js')
 
 // Make the directory-browser path input auto-search smoothly: follow drafts even from an empty view,
 // rank prefix matches ahead of substring matches, support bare relative filtering and Tab completion,
@@ -1034,5 +1072,282 @@ patchPackage('dsh-client-ui-im-connector', ({ once, replaceFunction }) => {
     + `const closeUnlessSaving=(0,react.useCallback)(()=>{if(!saving)onClose()},[onClose,saving]);`
     + `const submit=(0,react.useCallback)(()=>{if(!canSave)return;setSaving(true);const payload=isTelegram?(tgApiHash.trim()!==\`\`?JSON.stringify({apiHash:tgApiHash.trim(),token:parsedToken.token}):parsedToken.token):secret;replaceSecret(bot.id,payload).then(saved=>{setSaving(false);if(saved)onClose()})},[bot.id,canSave,isTelegram,onClose,parsedToken,replaceSecret,secret,tgApiHash]);`
     + `return(0,react_jsx_runtime.jsx)(DialogFrame,{title:t(\`secretTitle\`),description:t(\`secretDescription\`),closeLabel:t(\`close\`),onClose:closeUnlessSaving,footer:(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[(0,react_jsx_runtime.jsx)(SecondaryButton,{disabled:saving,onClick:onClose,children:t(\`cancel\`)}),(0,react_jsx_runtime.jsx)(PrimaryButton,{disabled:!canSave,busy:saving,busyLabel:t(\`waiting\`),onClick:submit,children:t(\`save\`)})]}),children:isTelegram?(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[(0,react_jsx_runtime.jsx)(TextField,{label:t(\`telegramBotToken\`),value:secret,onChange:setSecret,placeholder:t(\`telegramBotTokenPlaceholder\`),problem:tokenProblem,secret:true,autofocus:true}),(0,react_jsx_runtime.jsx)(TextField,{label:t(\`telegramApiHashOptional\`),value:tgApiHash,onChange:setTgApiHash,secret:true})]}):(0,react_jsx_runtime.jsx)(TextField,{label:t(\`secretField\`),value:secret,onChange:setSecret,secret:true,autofocus:true})})}`,
+  )
+})
+
+// Desktop built-in third-party providers (Fenno, ModelGo, and Qiniu Cloud): curated OpenAI-compatible
+// default catalogs that work immediately with an API key, plus live `/v1/models` discovery when fetching models.
+const DESKTOP_GATEWAY_PROVIDERS = [
+  {
+    id: 'fenno',
+    displayName: 'Fenno',
+    baseUrl: 'https://api.fenno.ai/v1',
+    env: ['FENNO_API_KEY'],
+    models: [
+      { id: 'deepseek-v4-1-flash', name: 'DeepSeek V4.1 Flash', contextWindow: 1_000_000, maxTokens: 393_216, input: ['text', 'image'], reasoning: true, thinking: 'standard', deepseekCompat: true },
+      { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', contextWindow: 1_000_000, maxTokens: 393_216, input: ['text'], reasoning: true, thinking: 'standard', deepseekCompat: true },
+      { id: 'deepseek-v4-flash', name: 'DeepSeek V4 Flash', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text'], reasoning: true, thinking: 'standard', deepseekCompat: true },
+      { id: 'gpt-6.2-astra', name: 'GPT-6.2 Astra', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gpt-6-astra', name: 'GPT-6 Astra', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gpt-6-sol', name: 'GPT-6 Sol', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'grok-4.7', name: 'Grok 4.7', contextWindow: 500_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'grok-4.7-build-fast', name: 'Grok 4.7 Build Fast', contextWindow: 500_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'grok-4.6', name: 'Grok 4.6', contextWindow: 500_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'grok-4.5', name: 'Grok 4.5', contextWindow: 500_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+    ],
+  },
+  {
+    id: 'modelgo',
+    displayName: 'ModelGo',
+    baseUrl: 'https://api.modelgo.ai/v1',
+    env: ['MODELGO_API_KEY'],
+    models: [
+      { id: 'deepseek-flash', name: 'DeepSeek V4.1 Flash', contextWindow: 1_000_000, maxTokens: 393_216, input: ['text', 'image'], reasoning: true, thinking: 'standard', deepseekCompat: true },
+      { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', contextWindow: 1_000_000, maxTokens: 393_216, input: ['text'], reasoning: true, thinking: 'standard', deepseekCompat: true },
+      { id: 'claude-opus-5.5', name: 'Claude Opus 5.5', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'claude-sonnet-5.5', name: 'Claude Sonnet 5.5', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'claude-fable-5.2', name: 'Claude Fable 5.2', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'claude-sonnet-4.6', name: 'Claude Sonnet 4.6', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gpt-6.2-astra', name: 'GPT-6.2 Astra', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', contextWindow: 1_050_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'gemini-4-neon', name: 'Gemini 4 Neon', contextWindow: 1_048_576, maxTokens: 65_536, input: ['text', 'image'], reasoning: true, thinking: 'gemini4' },
+      { id: 'gemini-4-argon', name: 'Gemini 4 Argon', contextWindow: 1_048_576, maxTokens: 65_536, input: ['text', 'image'], reasoning: true, thinking: 'gemini4' },
+      { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', contextWindow: 1_048_576, maxTokens: 65_536, input: ['text', 'image'], reasoning: true, thinking: 'gemini4' },
+      { id: 'grok-4.7', name: 'Grok 4.7', contextWindow: 500_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'qwen4-max', name: 'Qwen4-Max', contextWindow: 1_000_000, maxTokens: 131_072, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'glm-5.3', name: 'GLM 5.3', contextWindow: 1_000_000, maxTokens: 131_072, input: ['text'], reasoning: true, thinking: 'standard' },
+      { id: 'glm-5.3-flash', name: 'GLM 5.3 Flash', contextWindow: 1_048_576, maxTokens: 131_072, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'minimax-m4', name: 'MiniMax-M4', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'kimi-k3.1-pro-highspeed', name: 'Kimi-K3.1-Pro-Highspeed', contextWindow: 1_048_576, maxTokens: 131_072, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+    ],
+  },
+  {
+    id: 'qiniu',
+    displayName: 'Qiniu Cloud',
+    baseUrl: 'https://api.qnaigc.com/v1',
+    env: ['QINIU_API_KEY'],
+    models: [
+      { id: 'deepseek/deepseek-v4.1-flash', name: 'DeepSeek-V4.1-Flash', contextWindow: 1_000_000, maxTokens: 384_000, input: ['text', 'image'], reasoning: true, thinking: 'standard', deepseekCompat: true },
+      { id: 'deepseek/deepseek-v4-pro-0813', name: 'DeepSeek-V4-Pro-0813', contextWindow: 1_000_000, maxTokens: 384_000, input: ['text'], reasoning: true, thinking: 'standard', deepseekCompat: true },
+      { id: 'deepseek/deepseek-v4-flash-20260731', name: 'DeepSeek-V4-Flash-20260731', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text'], reasoning: true, thinking: 'standard', deepseekCompat: true },
+      { id: 'qiniu/conatus-free', name: 'Conatus Free', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text'], reasoning: true, thinking: 'standard' },
+      { id: 'z-ai/glm-5.4', name: 'GLM-5.4', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'z-ai/glm-5.3', name: 'GLM-5.3', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text'], reasoning: true, thinking: 'standard' },
+      { id: 'z-ai/glm-5.3-flash', name: 'GLM-5.3-Flash', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'z-ai/glm-5.2', name: 'GLM-5.2', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text'], reasoning: true, thinking: 'standard' },
+      { id: 'moonshotai/kimi-k3.1-pro', name: 'Kimi-K3.1-Pro', contextWindow: 1_048_576, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'moonshotai/kimi-k3', name: 'Kimi-K3', contextWindow: 1_048_576, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'minimax/minimax-m4', name: 'MiniMax-M4', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'minimax/minimax-m3.1-flash', name: 'MiniMax-M3.1-Flash', contextWindow: 1_000_000, maxTokens: 512_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'minimax/minimax-m3', name: 'MiniMax-M3', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'qwen/qwen4-max', name: 'Qwen4-Max', contextWindow: 1_000_000, maxTokens: 393_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'qwen/qwen3.8-flash-next', name: 'Qwen3.8 Flash', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'xiaomi/mimo-v2.6-pro', name: 'Mimo-V2.6-Pro', contextWindow: 1_000_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'stepfun/step-5', name: 'Step-5', contextWindow: 1_000_000, maxTokens: 65_536, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+      { id: 'bytedance/doubao-seed-2-1-pro', name: 'Doubao-Seed-2.1-pro', contextWindow: 256_000, maxTokens: 128_000, input: ['text', 'image'], reasoning: true, thinking: 'standard' },
+    ],
+  },
+]
+
+const DESKTOP_PI_AI_CATALOG_HELPER = `const DESKTOP_GATEWAY_COMPAT = {
+	supportsStore: false,
+	supportsDeveloperRole: false
+};
+const DESKTOP_DEEPSEEK_COMPAT = {
+	...DESKTOP_GATEWAY_COMPAT,
+	requiresReasoningContentOnAssistantMessages: true
+};
+const DESKTOP_THINKING_MAPS = {
+	standard: {
+		minimal: null,
+		low: "low",
+		medium: "medium",
+		high: "high",
+		xhigh: null,
+		max: null
+	},
+	gemini4: {
+		minimal: null,
+		low: "low",
+		medium: "medium",
+		high: "high",
+		xhigh: "xhigh",
+		max: null
+	}
+};
+const DESKTOP_CATALOG_SPECS = ${JSON.stringify(DESKTOP_GATEWAY_PROVIDERS, null, '\t')};
+const DESKTOP_CATALOG_SPEC_MAP = new Map(DESKTOP_CATALOG_SPECS.map((spec) => [spec.id, spec]));
+const DESKTOP_CATALOG_DISPLAY_NAMES = Object.fromEntries(DESKTOP_CATALOG_SPECS.map((spec) => [spec.id, spec.displayName]));
+function desktopEnvApiKeyAuth(label, envVars) {
+	return {
+		name: label,
+		login: async (interaction) => {
+			interaction.signal.throwIfAborted();
+			const key = await interaction.prompt({
+				type: "secret",
+				message: \`Enter \${label}\`
+			});
+			interaction.signal.throwIfAborted();
+			return {
+				type: "api_key",
+				key
+			};
+		},
+		resolve: async ({ ctx, credential, signal }) => {
+			signal.throwIfAborted();
+			if (credential?.key) return {
+				auth: { apiKey: credential.key },
+				env: credential.env,
+				source: "stored credential"
+			};
+			for (const envVar of envVars) {
+				const value = await ctx.env(envVar);
+				signal.throwIfAborted();
+				if (value) return {
+					auth: { apiKey: value },
+					source: envVar
+				};
+			}
+			return void 0;
+		}
+	};
+}
+function desktopCatalogProvider(spec) {
+	const models = spec.models.map((entry) => ({
+		type: "chat",
+		id: entry.id,
+		name: entry.name,
+		api: "openai-completions",
+		provider: spec.id,
+		baseUrl: spec.baseUrl,
+		reasoning: entry.reasoning === true,
+		...entry.thinking === void 0 ? {} : { thinkingLevelMap: { ...DESKTOP_THINKING_MAPS[entry.thinking] } },
+		input: [...entry.input],
+		cost: NO_COST,
+		contextWindow: entry.contextWindow,
+		maxTokens: entry.maxTokens,
+		compat: entry.deepseekCompat === true ? { ...DESKTOP_DEEPSEEK_COMPAT } : { ...DESKTOP_GATEWAY_COMPAT }
+	}));
+	return createProvider({
+		id: spec.id,
+		name: spec.displayName,
+		baseUrl: spec.baseUrl,
+		auth: { apiKey: desktopEnvApiKeyAuth(\`\${spec.displayName} API key\`, spec.env) },
+		models,
+		api: openAICompletionsApi()
+	});
+}`
+
+function patchDesktopPiAiCatalog(once) {
+  once(
+    `function catalogProviders() {\n\tproviderIndex ??= new Map(builtinProviders().filter(servesChat).map((provider) => [provider.id, provider]));\n\treturn providerIndex;\n}`,
+    `${DESKTOP_PI_AI_CATALOG_HELPER}\nfunction catalogProviders() {\n\tif (providerIndex === void 0) {\n\t\tconst entries = new Map(builtinProviders().filter(servesChat).map((provider) => [provider.id, provider]));\n\t\tfor (const spec of DESKTOP_CATALOG_SPECS) if (!entries.has(spec.id)) entries.set(spec.id, desktopCatalogProvider(spec));\n\t\tproviderIndex = new Map([...entries.entries()].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0));\n\t}\n\treturn providerIndex;\n}`,
+  )
+  once(
+    `function catalogModels(provider) {\n\tif (!catalogProviders().has(provider)) return /* @__PURE__ */ new Map();\n\tconst models = getBuiltinModels(provider);\n\treturn new Map(models.map((model) => [model.id, model]));\n}`,
+    `function catalogModels(provider) {\n\tconst installed = catalogProviders().get(provider);\n\tif (installed === void 0) return /* @__PURE__ */ new Map();\n\tconst builtin = getBuiltinModels(provider);\n\tconst models = builtin.length > 0 ? builtin : installed.getModels();\n\treturn new Map(models.map((model) => [model.id, model]));\n}`,
+  )
+  once(
+    `\tif (Object.keys(configured).length === 0) return {};\n\treturn { compat: {\n\t\t...base?.api === api ? base.compat : void 0,\n\t\t...configured\n\t} };`,
+    `\tconst inherited = base?.api === api ? base.compat : base === void 0 && api === "openai-completions" && DESKTOP_CATALOG_SPEC_MAP.has(provider) ? DESKTOP_GATEWAY_COMPAT : void 0;\n\tif (Object.keys(configured).length === 0) return inherited === void 0 ? {} : { compat: { ...inherited } };\n\treturn { compat: {\n\t\t...inherited,\n\t\t...configured\n\t} };`,
+  )
+  once(
+    `\t\tconst displayName = source.displayName ?? provider;`,
+    `\t\tconst displayName = source.displayName ?? DESKTOP_CATALOG_DISPLAY_NAMES[provider] ?? provider;`,
+  )
+}
+
+patchPackage('dsh-llm-pi-ai', ({ once, editFile }) => {
+  patchDesktopPiAiCatalog(once)
+  const providerDataEntries = DESKTOP_GATEWAY_PROVIDERS.map(
+    spec => `\t${JSON.stringify(spec.id)}: {\n\t\tenv: ${JSON.stringify(spec.env)},\n\t\tdefaultBaseURL: ${JSON.stringify(spec.baseUrl)}\n\t},`,
+  ).join('\n')
+  once('const PROVIDER_DATA = {', `const PROVIDER_DATA = {\n${providerDataEntries}`)
+  once(
+    '\tfor (const provider of catalogProviderIds()) declare(provider, provider);',
+    '\tfor (const provider of catalogProviderIds()) declare(provider, DESKTOP_CATALOG_DISPLAY_NAMES[provider] ?? provider);',
+  )
+  once(
+    `async function discoverModels(request, storedProfile) {\n\tif (request.provider !== void 0) {\n\t\tconst installed = catalogModels(request.provider);\n\t\tif (installed.size > 0) return [...installed.values()].map((model) => ({\n\t\t\tid: model.id,\n\t\t\tname: model.name,\n\t\t\tcontextWindow: model.contextWindow,\n\t\t\tmaxTokens: model.maxTokens,\n\t\t\tinputModalities: [...model.input]\n\t\t}));\n\t}`,
+    `async function discoverModels(request, storedProfile) {\n\tconst installed = request.provider !== void 0 ? catalogModels(request.provider) : /* @__PURE__ */ new Map();\n\tconst staticCatalog = () => [...installed.values()].map((model) => ({\n\t\tid: model.id,\n\t\tname: model.name,\n\t\tcontextWindow: model.contextWindow,\n\t\tmaxTokens: model.maxTokens,\n\t\tinputModalities: [...model.input]\n\t}));\n\tconst liveCatalog = request.provider !== void 0 && DESKTOP_CATALOG_SPEC_MAP.has(request.provider);\n\tif (installed.size > 0 && (!liveCatalog || request.baseURL === void 0 || request.baseURL.length === 0)) return staticCatalog();`,
+  )
+  once(
+    '\tconst supplied = request.apiKey ?? await stored?.resolveApiKey();',
+    '\tconst supplied = request.apiKey ?? await stored?.resolveApiKey();\n\tif (supplied === void 0 && liveCatalog && installed.size > 0) return staticCatalog();',
+  )
+  once(
+    '\treturn api === "google-generative-ai" ? readGeminiListing(body) : readListing(body);',
+    `\tconst discovered = api === "google-generative-ai" ? readGeminiListing(body) : readListing(body);\n\tif (!liveCatalog || installed.size === 0) return discovered;\n\treturn discovered.map((model) => {\n\t\tconst fallback = installed.get(model.id);\n\t\tif (fallback === void 0) return model;\n\t\treturn {\n\t\t\t...model,\n\t\t\tname: model.name !== void 0 && model.name !== model.id ? model.name : fallback.name,\n\t\t\tcontextWindow: model.contextWindow ?? fallback.contextWindow,\n\t\t\tmaxTokens: model.maxTokens ?? fallback.maxTokens,\n\t\t\tinputModalities: model.inputModalities ?? [...fallback.input]\n\t\t};\n\t});`,
+  )
+  once(
+    `\tconst storedDiscoveryProfile = (provider) => {\n\t\tif (provider === void 0) return void 0;\n\t\tconst profile = profiles().get(provider);\n\t\tif (profile === void 0) return void 0;\n\t\treturn {\n\t\t\theaders: profile.headers,\n\t\t\tresolveApiKey: () => resolveApiKey(provider, profile)\n\t\t};\n\t};`,
+    `\tconst resolveNativeDiscoveryApiKey = async (provider) => {\n\t\tconst envVars = PROVIDER_DATA[provider]?.env ?? [];\n\t\tconst credentials = ctx.get("credentials");\n\t\tfor (const ref of envVars) {\n\t\t\tconst hit = credentials !== void 0 ? (await credentials.resolve(ref))?.value : launchEnvironmentOf(ctx).get(ref)?.value;\n\t\t\tif (hit !== void 0 && hit.length > 0) return hit;\n\t\t}\n\t\treturn void 0;\n\t};\n\tconst storedDiscoveryProfile = (provider) => {\n\t\tif (provider === void 0) return void 0;\n\t\tconst profile = profiles().get(provider);\n\t\tconst live = DESKTOP_CATALOG_SPEC_MAP.has(provider);\n\t\tif (profile === void 0) return live ? {\n\t\t\theaders: void 0,\n\t\t\tresolveApiKey: () => resolveNativeDiscoveryApiKey(provider)\n\t\t} : void 0;\n\t\treturn {\n\t\t\theaders: profile.headers,\n\t\t\tresolveApiKey: async () => {\n\t\t\t\tconst explicit = await resolveApiKey(provider, profile);\n\t\t\t\treturn explicit !== void 0 ? explicit : live ? resolveNativeDiscoveryApiKey(provider) : void 0;\n\t\t\t}\n\t\t};\n\t};`,
+  )
+  editFile('lib/provider-row.js', ({ once: rowOnce }) => {
+    patchDesktopPiAiCatalog(rowOnce)
+  })
+}, () => 'lib/index.js')
+
+// Pass catalog defaultBaseURL when clicking Fetch available models (enabling live `/v1/models`
+// interrogation for Desktop gateway providers while keeping on-mount lookups offline), and localize
+// Qiniu Cloud's display name in Chinese.
+patchPackage('dsh-client-ui-settings-models', ({ once }) => {
+  once(
+    'const probeBaseURL=stringAt(draft,`baseURL`)??stringAt(fallback,`baseURL`);',
+    'const probeBaseURL=stringAt(draft,`baseURL`)??stringAt(fallback,`baseURL`)??props.defaultBaseURL;',
+  )
+  once(
+    'const state={...snapshot,rows:snapshot.rows.map(row=>row.entry.provider===`deepseek-account`?{...row,entry:{...row.entry,displayName:t(`deepSeekAccount`)}}:row)};',
+    'const state={...snapshot,rows:snapshot.rows.map(row=>row.entry.provider===`deepseek-account`?{...row,entry:{...row.entry,displayName:t(`deepSeekAccount`)}}:row.entry.provider===`qiniu`&&row.entry.displayName===`Qiniu Cloud`?{...row,entry:{...row.entry,displayName:t(`qiniuProvider`)}}:row)};',
+  )
+  for (const [anchor, label] of [
+    ['const en={nav:`Models`,deepSeekAccount:`DeepSeek Account`,', 'Qiniu Cloud'],
+    ['const zh={nav:`模型`,deepSeekAccount:`DeepSeek 账号`,', '七牛云'],
+    ['const ja={"nav":`モデル`,"deepSeekAccount":`DeepSeekアカウント`,', 'Qiniu Cloud'],
+    ['const es={nav:`Modelos`,deepSeekAccount:`Cuenta DeepSeek`,', 'Qiniu Cloud'],
+    ['const fr={nav:`Modèles`,deepSeekAccount:`Compte DeepSeek`,', 'Qiniu Cloud'],
+    ['const de={nav:`Modelle`,deepSeekAccount:`DeepSeek-Konto`,', 'Qiniu Cloud'],
+    ['const ru={nav:`Модели`,deepSeekAccount:`DeepSeek Аккаунт`,', 'Qiniu Cloud'],
+    ['const pt={nav:`Modelos`,deepSeekAccount:`DeepSeek Conta`,', 'Qiniu Cloud'],
+  ]) {
+    once(anchor, `${anchor}qiniuProvider:\`${label}\`,`)
+  }
+})
+
+// Match Settings → Models' localized display name for Qiniu Cloud in the composer model picker.
+patchPackage('dsh-client-ui-model-selection', ({ once }) => {
+  for (const [anchor, label] of [
+    ['const zh={"provider.account":`DeepSeek 账号`,', '七牛云'],
+    ['const en={"provider.account":`DeepSeek Account`,', 'Qiniu Cloud'],
+    ['const ja={"provider.account":`DeepSeek アカウント`,', 'Qiniu Cloud'],
+    ['const es={"provider.account":`Cuenta DeepSeek`,', 'Qiniu Cloud'],
+    ['const fr={"provider.account":`Compte DeepSeek`,', 'Qiniu Cloud'],
+    ['const de={"provider.account":`DeepSeek-Konto`,', 'Qiniu Cloud'],
+    ['const ru={"provider.account":`DeepSeek Аккаунт`,', 'Qiniu Cloud'],
+    ['const pt={"provider.account":`DeepSeek Conta`,', 'Qiniu Cloud'],
+  ]) {
+    once(anchor, `${anchor}"provider.qiniu":\`${label}\`,`)
+  }
+  once(
+    'const accountProviderName=t(`provider.account`);const groups=(0,react.useMemo)(()=>orderModelProviders(state.groups).map(group=>({...group,provider:{id:group.id,name:group.id===`deepseek-account`?accountProviderName:group.name}})),[state.groups,accountProviderName]);',
+    'const accountProviderName=t(`provider.account`);const qiniuProviderName=t(`provider.qiniu`);const groups=(0,react.useMemo)(()=>orderModelProviders(state.groups).map(group=>({...group,provider:{id:group.id,name:group.id===`deepseek-account`?accountProviderName:group.id===`qiniu`&&group.name===`Qiniu Cloud`?qiniuProviderName:group.name}})),[state.groups,accountProviderName,qiniuProviderName]);',
+  )
+  once(
+    'name:failure.id===`deepseek-account`?t(`provider.account`):failure.name,message:failure.message',
+    'name:failure.id===`deepseek-account`?t(`provider.account`):failure.id===`qiniu`&&failure.name===`Qiniu Cloud`?t(`provider.qiniu`):failure.name,message:failure.message',
+  )
+  once(
+    'const name=group.id===`deepseek-account`?t(`provider.account`):group.name;',
+    'const name=group.id===`deepseek-account`?t(`provider.account`):group.id===`qiniu`&&group.name===`Qiniu Cloud`?t(`provider.qiniu`):group.name;',
+  )
+  once(
+    'label:failure.id===`deepseek-account`?t(`provider.account`):failure.name,detail:t(`option.loadError`,{message:failure.message})',
+    'label:failure.id===`deepseek-account`?t(`provider.account`):failure.id===`qiniu`&&failure.name===`Qiniu Cloud`?t(`provider.qiniu`):failure.name,detail:t(`option.loadError`,{message:failure.message})',
   )
 })

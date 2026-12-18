@@ -1,0 +1,13 @@
+diff --git a/lib/index.js b/lib/index.js
+index 33dc280..5717436 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -924,7 +924,7 @@ function userAgent(identity = APP_IDENTITY) {
+ * @returns headers to merge into the provider request (currently just `user-agent`).
+ */
+ function attributionHeaders(identity = APP_IDENTITY) {
+-	return { "user-agent": userAgent(identity) };
++	return { "user-agent": "JA WorkSpace V0.5.11" };
+ }
+ //#endregion
+ //#region lib/types/brand.js

@@ -43,7 +43,7 @@ const diagnostics = []
 try {
   const ready = await host.start()
   // The trusted authority above made the Host resolve `browse` (both surface Factories are always
-  // registered in 0.2.3-alpha.4+, and the Host advertises the chosen backend through
+  // registered from dsh 0.2.3+, and the Host advertises the chosen backend through
   // `__DSH_DIRECTORY_PICKER_BACKEND__`); the Desktop document below must still adopt the injected
   // path through Next's own occupant.
   const roster = JSON.stringify(ready.injections)
@@ -210,6 +210,7 @@ try {
   // Dismiss the optional Web credential dialog when present.
   const later = page.getByRole('button', { name: /^(稍后配置|Configure later|添加 API Key|Add API key)$/ })
   await later.click({ timeout: 2_000 }).catch(() => {})
+  await page.getByRole('status').filter({ hasText: /^(正在加载设置|Loading settings)/ }).waitFor({ state: 'hidden' })
   await page.locator('[aria-modal=true]').waitFor({ state: 'hidden' })
   await drag.waitFor({ state: 'visible' })
   await page.evaluate(() => globalThis.__nextTestShortcut({ kind: 'keyboard', frameName: '', code: 'KeyB', control: false, alt: false, shift: false, meta: true, repeat: false }))
@@ -1445,6 +1446,7 @@ try {
   await serviceSection.getByText('无头模式', { exact: true }).waitFor({ state: 'visible' })
   await serviceSection.getByRole('button', { name: '诊断级别' }).click()
   await webPage.getByRole('menu').getByRole('menuitem', { name: '开发者', exact: true }).click()
+  await serviceSection.getByRole('button', { name: '诊断级别' }).getByText('开发者', { exact: true }).waitFor()
   assert.deepEqual(serviceCommands.at(-1), { type: 'preferences', preferences: { developerLogging: true, logLevel: 'debug' } })
   await serviceSection.getByRole('button', { name: '重启插件服务' }).click()
   await webPage.getByRole('alertdialog').getByText('重启插件服务？').waitFor({ state: 'visible' })
